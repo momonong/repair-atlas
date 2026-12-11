@@ -1,0 +1,32 @@
+// Refresh the seven offline fallback images from the real scene.
+const {launch}=require('./preview.cjs')
+const fs=require('node:fs')
+;(async()=>{
+ const {p,browser}=await launch()
+ await p.setViewportSize({width:1260,height:1110})
+ if(await p.locator('main.static').count())throw Error('WebGL 2 required to render stills')
+ await p.addStyleTag({content:'main > :not(canvas){visibility:hidden!important}'})
+ const all=[]
+ for(let i=0;i<7;i++){
+  await p.evaluate(i=>{
+   const button=i<5?document.querySelectorAll('nav button')[i]:document.querySelectorAll('#modes button')[i-4]
+   button.click()
+  },i)
+  const data=await p.evaluate(async()=>{
+   // WebGL's drawing buffer is not preserved. Copy during its render frame.
+   const canvas=document.querySelector('canvas')
+   dispatchEvent(new Event('resize'))
+   return new Promise(resolve=>requestAnimationFrame(()=>{
+    const copy=document.createElement('canvas')
+    copy.width=1260;copy.height=1110
+    copy.getContext('2d').drawImage(canvas,0,0,copy.width,copy.height)
+    resolve(copy.toDataURL('image/webp',.91))
+   }))
+  })
+  if(data.length<6000||all.includes(data))throw Error('Invalid WebGL still '+i)
+  all.push(data)
+ }
+ fs.writeFileSync('stills.json',JSON.stringify(all)+'\n')
+ console.log('Seven fallback views', all.map(s=>s.length))
+ await browser.close()
+})().catch(e=>{console.error(e);process.exit(1)})

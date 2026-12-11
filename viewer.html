@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>大同電鍋 · Repair Atlas 維修圖鑑</title>
+<style>
+:root{--ground:#f4f4f2;--ink:#20211f;--sub:#5d605c;--soft:#e7e8e5;--paper:#fff;--edge:#d8d9d6;--gutter:clamp(20px,3vw,52px);font-family:Arial,"Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--ground);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,h1,p{margin:0}
+body{height:100vh;height:100dvh;overflow:hidden;user-select:none}
+main{height:100%;position:relative;isolation:isolate}
+#surface{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none;z-index:-1}
+#surface[data-held]{cursor:grabbing}
+#surface:focus-visible{outline:2px solid #858783;outline-offset:-4px}
+header,footer{position:absolute;left:var(--gutter);right:var(--gutter);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{top:calc(env(safe-area-inset-top) + clamp(22px,4vh,44px));align-items:flex-start}
+h1{font-size:26px;font-weight:600;line-height:1.25;letter-spacing:.015em}
+p{color:var(--sub);font-size:14px;margin-top:7px;line-height:1.45}
+p span{margin:0 9px;color:var(--sub)}
+button{cursor:pointer;pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:14px;font-weight:500;padding:0 12px;height:40px;color:inherit;border:0;background:transparent;border-radius:8px;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .15s}
+button:hover{background:var(--soft)}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button:disabled{cursor:default;opacity:.42}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.tools,.cluster,.zoom,nav{display:flex;align-items:center;gap:6px;pointer-events:auto}
+.icon{padding:0;width:40px}
+#spin{background:var(--ink);color:white;padding:0 16px}
+#spin:hover{background:#363935}
+#spin[aria-pressed=true] .start,#spin[aria-pressed=false] .stop{display:none}
+footer{bottom:calc(env(safe-area-inset-bottom) + clamp(24px,3.8vh,48px));display:grid;grid-template-columns:1fr auto 1fr}
+nav{gap:10px}
+nav button{height:42px;padding:0 17px;border-radius:7px;font-size:14px;gap:8px}
+nav button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+nav button svg{width:20px;height:20px;stroke-width:1.45}
+.zoom{justify-self:end;gap:0;background:var(--paper);border-radius:8px}
+#percent{font-size:13px;min-width:50px;padding:0}
+#hint{display:flex;align-items:center;gap:9px;color:var(--sub);margin:0;font-size:13px;line-height:1.6}
+#hint svg{width:17px;height:17px}
+.closeup nav,.closeup #hint,.closeup header>div{background:var(--ground);border-radius:8px}
+.closeup nav,.closeup .tools{outline:5px solid var(--ground);border-radius:8px}
+.closeup header>div:first-child,.closeup #hint{outline:7px solid var(--ground);width:max-content}
+.closeup #hint{justify-self:start}
+#still{display:none;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;z-index:-1}
+.static #surface,.static #spin,.static .zoom,.static #reset{display:none}
+.static #still{display:block;top:9%;height:80%}.static nav{grid-column:2}.static #hint{white-space:normal;max-width:225px}.static .tools{margin-left:auto}
+[hidden]{display:none!important}
+@media(max-width:1030px){#hint{font-size:12px}.static #hint{white-space:normal}#hint svg{display:none}nav{gap:4px}nav button{padding:0 12px}}
+@media(max-width:980px) and (orientation:portrait), (max-width:730px){
+ :root{--gutter:20px}h1{font-size:23px}p{font-size:13px;margin-top:5px}p span{margin:0 6px}
+ header{top:calc(env(safe-area-inset-top) + 24px)}
+ .tools{gap:1px}#hint{justify-self:center!important}header{white-space:nowrap}#spin{font-size:0;gap:0;width:44px;padding:0}#spin span{display:none}.icon{width:44px;height:44px}#reset{padding:0;width:44px}#reset span{display:none}
+ footer{grid-template-columns:1fr auto;row-gap:18px;bottom:calc(env(safe-area-inset-bottom) + 24px)}
+ #hint{grid-column:1/-1;justify-content:center;grid-row:1;font-size:13px}
+ nav{grid-row:2;grid-column:1/-1;justify-content:center;gap:4px}
+ nav button{height:60px;flex:1;max-width:94px;flex-direction:column;gap:4px;padding:0;font-size:13px}
+ .static nav{grid-column:1 / -1}.static #still{top:7%;height:76%}.zoom{grid-row:3;grid-column:1/-1;justify-self:center}#spin{height:44px}#percent{height:44px}
+}
+@media(max-height:610px) and (orientation:landscape){
+ :root{--gutter:14px}header{top:12px}h1{font-size:19px}p{font-size:12px}p span:last-of-type,.capacity,#hint,#reset span{display:none}
+ footer{bottom:12px;display:grid;grid-template-columns:1fr auto 1fr;row-gap:0}
+ nav{grid-row:1;grid-column:2}nav button{padding:0 10px;min-width:44px;height:40px;font-size:13px}nav button svg{display:none}
+ .zoom{grid-row:1;grid-column:3}.zoom button,.icon{width:36px;height:40px}#percent{min-width:40px}
+ #spin{font-size:0;gap:0;height:40px;padding:0 12px}.tools{gap:0}#reset{width:40px}
+}
+@media(max-width:365px){.capacity,p span:last-of-type{display:none}:root{--gutter:15px}}
+@media(max-width:540px) and (orientation:landscape){#percent{display:none}nav{gap:0}nav button{padding:0 5px;min-width:37px}p{display:none}}
+@media(max-height:670px) and (orientation:portrait){footer{row-gap:8px;bottom:12px}header{top:12px}}
+@media(min-width:731px) and (max-width:980px) and (orientation:landscape){#hint{max-width:128px}.closeup #hint{max-width:120px}.static #hint{max-width:144px}}
+@media(orientation:portrait) and (max-height:740px){footer{row-gap:8px}nav button{height:52px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+#modes,#control,.stepper,#catalog label,#source{display:flex;align-items:center}
+#modes{position:absolute;left:50%;transform:translateX(-50%);padding:4px;background:var(--soft);border-radius:11px;gap:2px;pointer-events:auto}
+#modes button{height:36px;padding:0 18px;white-space:nowrap}
+#modes button:hover{background:#dedfdb}
+#modes button[aria-pressed=true],#assemble,#back,.callout:hover,.callout:focus-visible{background:var(--ink);color:white}
+#modes svg{width:17px}
+#catalog{position:absolute;top:calc(env(safe-area-inset-top) + clamp(98px,14vh,134px));left:var(--gutter);pointer-events:none}
+#catalog label{position:relative;width:max-content;gap:9px;font-size:14px;pointer-events:auto;background:white;padding:10px 14px;border-radius:8px}
+#catalog label:focus-within{outline:2px solid}
+#catalog select{inset:0;position:absolute;opacity:0;width:100%;cursor:pointer;font-size:16px}
+#catalog small{display:block;color:var(--sub);font-size:12px;margin-top:10px}
+#catalog svg,#source svg{width:15px;height:15px}
+#control,#back{grid-column:2;grid-row:1;justify-self:center;pointer-events:auto;white-space:nowrap}
+#control{font-size:14px;gap:15px}
+#control input{width:clamp(110px,18vw,300px);cursor:pointer;accent-color:var(--ink);margin:0;height:38px}
+output{width:42px;font-size:13px;text-align:right}
+#assemble,#back{padding:0 19px}
+#assemble:hover,#back:hover{background:#41433e}
+#detail{position:absolute;left:6%;top:50%;transform:translateY(-50%);width:clamp(225px,22vw,350px);padding:16px 0;border-block:1px solid #c6c8c2}
+.stepper{gap:10px;float:none;margin-left:-10px}
+.stepper button{padding:0;width:36px}
+.stepper span{font-size:13px;letter-spacing:.09em}
+h2{font-size:28px;margin:14px 0 10px;line-height:1.4;font-weight:600}
+#detail p{font-size:15px;line-height:1.85;user-select:text}
+#source{gap:6px;font-size:14px;color:inherit;text-decoration:none;width:max-content;margin:20px 0 8px}
+#source:hover{text-decoration:underline;text-underline-offset:4px}
+.closeup #control,.closeup #catalog,.closeup #detail{background:var(--ground);box-shadow:0 0 0 6px var(--ground);border-radius:6px}
+#annotations,#leaders{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#leaders{stroke:#73786f;stroke-width:1}
+#leaders circle{fill:var(--ink);stroke:white;stroke-width:1.2}
+.callout{position:absolute;height:32px;border-radius:5px;gap:10px;white-space:nowrap;font-size:14px;transform:translateY(-50%);background:var(--ground);padding:0 9px}
+.callout[data-left]{transform:translate(-100%,-50%)}
+.callout span{color:var(--sub);font-size:11px;letter-spacing:.06em}
+.callout:hover span,.callout:focus-visible span{color:white}
+.callout.linked{background:white}
+.static #control,.static #detail,.static #annotations,.static #catalog,.static #back{display:none}
+.static.explore #hint{grid-column:1/-1;max-width:none;justify-self:center}
+@media(min-width:981px){.explore .zoom{grid-column:3}}
+@media(max-width:980px) and (orientation:portrait), (max-width:730px) and (min-height:611px){
+ #modes{top:70px;width:min(100%,350px)}
+ #modes button{padding:0 6px;flex:auto;font-size:13px;gap:5px}
+ #catalog{top:calc(env(safe-area-inset-top) + 150px);display:flex;align-items:center;gap:13px;right:var(--gutter)}
+ #catalog small{font-size:11px;margin:0;line-height:1.5}
+ #catalog label{font-size:13px;padding:9px 11px;white-space:nowrap}
+ #control,#back{grid-column:1/-1;grid-row:2}
+ #control{width:100%;max-width:480px;gap:10px;font-size:13px}
+ #control input{flex:1;width:56px}
+ #control output{width:35px}
+ #assemble{padding:0 12px}
+ #detail{top:auto;bottom:calc(env(safe-area-inset-bottom) + 145px);width:auto;left:var(--gutter);right:var(--gutter);transform:none;padding:9px 0 6px}
+ .stepper{float:right;gap:4px;margin-top:-4px}
+ h2{font-size:19px;margin:0}
+ #detail p{font-size:13px;line-height:1.65}
+ #source{margin:6px 0;font-size:13px}
+ .explore footer{display:grid;grid-template-columns:1fr;row-gap:10px}
+ .explore .zoom{grid-row:3;grid-column:1;justify-self:center}
+ .explore #hint{display:none}
+ .callout{gap:5px;font-size:12px;padding:0 4px;height:28px}
+ .callout span{display:none}
+ .static #still{top:20%;height:58%}
+}
+@media(max-width:980px) and (orientation:landscape){
+ #modes button{padding:0 9px;font-size:13px}
+ #spin{font-size:0;gap:0;padding:0;width:40px}#reset{padding:0;width:40px}#reset span,#spin span{display:none}
+ .explore #hint{display:none}.explore .zoom{grid-column:3}
+ #catalog{max-width:160px}
+ #detail{width:25%;left:4%;padding:5px 0}
+ #detail p{font-size:13px;line-height:1.65}
+ h2{font-size:20px;margin:4px 0}
+ #source{margin:10px 0 5px;font-size:13px}
+ .callout{height:28px;font-size:12px;gap:4px;padding:0 5px}
+}
+@media(max-height:610px) and (orientation:landscape){
+ #catalog{top:76px;max-width:126px}#catalog small{font-size:11px;line-height:1.5}
+ #catalog label{font-size:12px;padding:8px}
+ #control{gap:6px;font-size:12px}#control input{width:16vw}#assemble{padding:0 9px}
+ #modes button{padding:0 10px;font-size:12px;height:32px}
+ #modes svg{display:none}
+ .stepper button{height:30px}
+ #detail{width:29%;max-height:calc(100% - 128px);overflow:auto}
+ #detail p{font-size:12px}#source{margin:6px 0}
+}
+@media(max-height:740px) and (orientation:portrait){
+ #modes{top:59px}#catalog{top:calc(env(safe-area-inset-top) + 129px)}
+ #detail{bottom:calc(env(safe-area-inset-bottom) + 114px)}
+ .explore footer{bottom:calc(env(safe-area-inset-bottom) + 12px);row-gap:4px}
+}
+@media(max-width:560px) and (orientation:landscape){
+ #modes button{padding:0 5px}#control output,#control label,.explore .zoom{display:none}
+ #spin{display:none}
+}
+@media(min-width:731px) and (max-width:1220px) and (orientation:landscape) and (min-height:611px){#catalog{top:108px;max-width:108px}#catalog small{line-height:1.6} .callout{font-size:12px;gap:5px;padding:0 5px}}
+</style>
+</head>
+<body>
+<main aria-label="Repair Atlas 大同電鍋立體圖鑑">
+ <canvas id="surface" tabindex="0" aria-label="大同翠綠電鍋三維模型，拖曳或按方向鍵旋轉，滾輪或加減鍵縮放，Home 鍵重設"></canvas>
+ <img id="still" alt="大同電鍋模型的靜態視圖">
+ <div id="annotations" hidden><svg id="leaders" aria-hidden="true"></svg></div>
+ <header>
+  <div><h1>大同電鍋</h1><p>TAC-10L-DG<span>·</span>翠綠<span>·</span><b class="capacity" style="font-weight:400">10 人份</b></p></div>
+  <div id="modes" role="group" aria-label="檢視模式">
+   <button data-mode="whole"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10"/></svg>外觀</button>
+   <button data-mode="section"><svg viewBox="0 0 24 24"><path d="M12 2v20M8 4a8.9 8.9 0 0 0 0 16M16 4a8.9 8.9 0 0 1 0 16M13 9l4-4m-4 9 7-7m-7 12 8-8m-3 7 2-2"/></svg>看剖面</button>
+   <button data-mode="explode"><svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>拆開看</button>
+  </div>
+  <div class="tools">
+   <button id="reset" title="重設視角與縮放" aria-label="重設視角與縮放"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg><span>重設</span></button>
+   <button id="full" class="icon" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+  </div>
+ </header>
+ <div id="catalog" hidden>
+  <label>零件一覽 <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+   <select id="index" aria-label="零件一覽"><option value="">選擇零件</option></select>
+  </label>
+  <small>內部結構示意，位置與比例經簡化</small>
+ </div>
+ <aside id="detail" hidden aria-live="polite">
+  <div class="stepper">
+   <button id="prev" aria-label="上一個零件"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+   <span id="counter"></span>
+   <button id="next" aria-label="下一個零件"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+  </div>
+  <h2></h2><p id="description"></p>
+  <a id="source" target="_blank" rel="noopener noreferrer"><span></span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+ </aside>
+ <footer>
+  <p id="hint"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 6v4"/></svg><span id="guide" style="margin:0">拖曳旋轉　滾輪縮放</span></p>
+  <nav aria-label="模型視角"></nav>
+  <div id="control" hidden>
+   <label for="range"></label><input id="range" type="range" min="0" max="100"><output for="range"></output>
+   <button id="assemble">組回去</button>
+  </div>
+  <button id="back" hidden><svg viewBox="0 0 24 24"><path d="M4 12h16M10 6l-6 6 6 6"/></svg>返回圖鑑</button>
+  <div class="zoom">
+   <button class="icon" id="out" title="縮小" aria-label="縮小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+   <button id="percent" title="回到原始大小" aria-label="回到原始大小">100%</button>
+   <button class="icon" id="in" title="放大" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+  </div>
+ </footer>
+</main>
+<template id="spinButton"><button id="spin" aria-label="自動旋轉" title="自動旋轉" aria-pressed="false"><svg class="start" viewBox="0 0 24 24"><path d="M7 7C.5 9 .6 16 9.3 17.3M15 6.5C23.8 7.9 24 16 13.2 17.4M16.6 14l-3.5 3.5 3.7 2.7"/><path d="M9 3v10l7-5z" fill="currentColor" stroke="none"/></svg><svg class="stop" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14"/></svg><span>自動旋轉</span></button></template>
+<noscript>請啟用 JavaScript 以檢視立體模型。</noscript>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

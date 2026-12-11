@@ -1,0 +1,5 @@
+const fs=require('node:fs'),esbuild=require('esbuild')
+const {outputFiles:[code]}=esbuild.buildSync({entryPoints:['main.js'],bundle:true,write:false,format:'iife',minify:true,charset:'utf8',target:'es2020',define:{'__STILLS__':fs.existsSync('stills.json')?fs.readFileSync('stills.json','utf8'):'[]'}})
+let html=fs.readFileSync('viewer.html','utf8').replace('/*BUNDLE*/',()=> '/* '+fs.readFileSync('node_modules/three/LICENSE','utf8')+' */\n'+code.text.replace(/<\/script/gi,'<\\/script'))
+fs.mkdirSync('dist',{recursive:true})
+fs.writeFileSync('dist/index.html',html)
