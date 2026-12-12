@@ -336,16 +336,13 @@ function gesture(){
 canvas.onpointerdown=e=>{
  if(e.button!==0&&e.button!==2)return
  canvas.setPointerCapture(e.pointerId);canvas.dataset.held=''
- setSpin(false);tap=e.button===0&&!pointers.size?{x:e.clientX,y:e.clientY}:null
+ if(spinning&&(mode!=='whole'||hit(e.clientX,e.clientY)))setSpin(false)
+ tap=e.button===0&&!pointers.size?{x:e.clientX,y:e.clientY}:null
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
 }
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId)){
-  if(e.pointerType!=='mouse')return
-  if(mode==='whole'){
-   if(spinning&&hit(e.clientX,e.clientY))setSpin(false)
-   highlight(null)
-  }else highlight(hit(e.clientX,e.clientY))
+  if(e.pointerType==='mouse')highlight(mode==='whole'?null:hit(e.clientX,e.clientY))
   return
  }
  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<5)return
