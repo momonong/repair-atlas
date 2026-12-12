@@ -279,7 +279,7 @@ function drawLabels(){
  })
 }
 function hit(x,y){
- if(mode==='whole'||focus||tween)return null
+ if(offline||focus||tween)return null
  ray.setFromCamera({x:2*x/W-1,y:1-2*y/H},camera)
  for(const {object,point} of ray.intersectObject(model.root)){
   const part=object.userData.part
@@ -296,7 +296,10 @@ function setSpin(enable){
  spinning=enable
  spin.setAttribute('aria-pressed',String(enable));spin.querySelector('span').textContent=enable?'暫停旋轉':'自動旋轉'
  spin.setAttribute('aria-label',spin.title=spin.textContent)
- if(enable){active=-1;last=performance.now();refresh()}
+ if(enable){
+  if(active!==0)active=-1
+  last=performance.now();refresh()
+ }
  queue()
 }
 function manual(){
@@ -337,7 +340,14 @@ canvas.onpointerdown=e=>{
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
 }
 canvas.onpointermove=e=>{
- if(!pointers.has(e.pointerId)){if(e.pointerType==="mouse")highlight(hit(e.clientX,e.clientY));return}
+ if(!pointers.has(e.pointerId)){
+  if(e.pointerType!=='mouse')return
+  if(mode==='whole'){
+   if(spinning&&hit(e.clientX,e.clientY))setSpin(false)
+   highlight(null)
+  }else highlight(hit(e.clientX,e.clientY))
+  return
+ }
  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<5)return
  tap=null
  const prev=gesture(),p=pointers.get(e.pointerId)
@@ -353,7 +363,7 @@ canvas.onpointermove=e=>{
 }
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
- if(e.type==="pointerup"&&tap)inspect(hit(e.clientX,e.clientY))
+ if(e.type==="pointerup"&&tap&&mode!=='whole')inspect(hit(e.clientX,e.clientY))
  tap=null
  pointers.delete(e.pointerId);if(!pointers.size)delete canvas.dataset.held
 }
@@ -400,3 +410,5 @@ function openLinkedView(){
 }
 window.addEventListener('hashchange',openLinkedView)
 openLinkedView()
+if(!offline&&mode==='whole'&&!reduced.matches)setSpin(true)
+reduced.addEventListener('change',e=>{if(e.matches&&spinning)setSpin(false)})
