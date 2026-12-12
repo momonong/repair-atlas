@@ -1,4 +1,4 @@
-// Refresh the seven offline fallback images from the real scene.
+// Refresh the eight offline fallback images from the real scene.
 const {launch}=require('./preview.cjs')
 const fs=require('node:fs')
 ;(async()=>{
@@ -7,9 +7,10 @@ const fs=require('node:fs')
  if(await p.locator('main.static').count())throw Error('WebGL 2 required to render stills')
  await p.addStyleTag({content:'main > :not(canvas){visibility:hidden!important}'})
  const all=[]
- for(let i=0;i<7;i++){
+ for(let i=0;i<8;i++){
   await p.evaluate(i=>{
-   const button=i<5?document.querySelectorAll('nav button')[i]:document.querySelectorAll('#modes button')[i-4]
+   const button=i===7?document.querySelector('[data-section=front]'):i<5?document.querySelectorAll('nav button')[i]:document.querySelectorAll('#modes button')[i-4]
+   if(i===7)document.querySelector('[data-mode=section]').click()
    button.click()
   },i)
   const data=await p.evaluate(async()=>{
@@ -27,6 +28,6 @@ const fs=require('node:fs')
   all.push(data)
  }
  fs.writeFileSync('stills.json',JSON.stringify(all)+'\n')
- console.log('Seven fallback views', all.map(s=>s.length))
+ console.log('Eight fallback views', all.map(s=>s.length))
  await browser.close()
 })().catch(e=>{console.error(e);process.exit(1)})

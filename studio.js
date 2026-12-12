@@ -53,6 +53,7 @@ const frag=`
 uniform vec2 facing;
 uniform int part;
 uniform vec3 displacement;
+uniform vec4 quarterPlanes;
 uniform float cut, separated, visibility, highlight;
 uniform sampler2D ink;
 varying vec3 world,N;
@@ -118,7 +119,7 @@ float knobShadow(vec3 p, vec3 ray){
 }
 void main(){
  vec3 P=world-displacement;
- if(P.z>cut)discard;
+ if(P.z>cut || (dot(P.xz,quarterPlanes.xy)>0. && dot(P.xz,quarterPlanes.zw)>0.))discard;
  vec3 V=normalize(cameraPosition-world);
  vec3 worldN=normalize(N);
  vec3 n=turn(worldN),v=turn(V);
@@ -292,7 +293,7 @@ void main(){
 export function materials(facing,ink,displacement){
  const types=['paint','lid','rim','chrome','knob','handle','bezel','plate','lever','seal','foot','paintEdge','emboss','lens','stainless','cast','copper','porcelain','brick','zinc']
  return Object.fromEntries(types.map((name,i)=>[name,new T.ShaderMaterial({
-  name,uniforms:{displacement:{value:displacement},cut:{value:200},visibility:{value:1},separated:{value:0},highlight:{value:0},part:{value:i+1},ink:{value:ink},facing:{value:facing}},vertexShader:vert,fragmentShader:frag
+  name,uniforms:{displacement:{value:displacement},cut:{value:200},quarterPlanes:{value:new T.Vector4(0,0,0,0)},visibility:{value:1},separated:{value:0},highlight:{value:0},part:{value:i+1},ink:{value:ink},facing:{value:facing}},vertexShader:vert,fragmentShader:frag
  })]))
 }
 export function makeShadow(scene,facing){

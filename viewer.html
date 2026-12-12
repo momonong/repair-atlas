@@ -164,6 +164,26 @@ h2{font-size:28px;margin:14px 0 10px;line-height:1.4;font-weight:600}
  #spin{display:none}
 }
 @media(min-width:731px) and (max-width:1220px) and (orientation:landscape) and (min-height:611px){#catalog{top:108px;max-width:108px}#catalog small{line-height:1.6} .callout{font-size:12px;gap:5px;padding:0 5px}}
+#sectionOptions{display:flex;padding:3px;gap:2px;border-radius:9px;background:var(--soft)}
+#sectionOptions button{height:34px;white-space:nowrap}
+#sectionOptions button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:650}
+#adjust{display:flex;align-items:center;gap:12px}
+.static.explore[data-view=section] #control{display:flex}
+.static #assemble{display:none}
+.static.explore[data-view=section] #hint{display:none}
+@media(min-width:981px){main[data-view=section] #range{width:clamp(85px,10vw,180px)}}
+@media(max-width:980px) and (orientation:portrait), (max-width:730px) and (min-height:611px){
+ #control{flex-wrap:wrap;justify-content:center;gap:5px 12px}
+ #control #adjust{flex:1;min-width:140px}
+ main[data-view=section] #control #adjust{flex:0 0 100%;order:-1}
+ #sectionOptions button{height:40px;padding:0 10px}
+}
+@media(max-height:610px) and (orientation:landscape){
+ [data-view=section] #control{gap:6px}
+ #sectionOptions button{font-size:12px;padding:0 6px}
+ [data-view=section] #adjust{gap:5px}
+ [data-view=section] #range{width:12vw}
+}
 </style>
 </head>
 <body>
@@ -202,7 +222,11 @@ h2{font-size:28px;margin:14px 0 10px;line-height:1.4;font-weight:600}
   <p id="hint"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 6v4"/></svg><span id="guide" style="margin:0">拖曳旋轉　滾輪縮放</span></p>
   <nav aria-label="模型視角"></nav>
   <div id="control" hidden>
-   <label for="range"></label><input id="range" type="range" min="0" max="100"><output for="range"></output>
+   <div id="sectionOptions" role="group" aria-label="剖面切法" hidden>
+    <button data-section="quarter" aria-pressed="true">四分之一剖面</button>
+    <button data-section="front" aria-pressed="false">正面剖半</button>
+   </div>
+   <div id="adjust"><label for="range"></label><input id="range" type="range" min="0" max="100"><output for="range"></output></div>
    <button id="assemble">組回去</button>
   </div>
   <button id="back" hidden><svg viewBox="0 0 24 24"><path d="M4 12h16M10 6l-6 6 6 6"/></svg>返回圖鑑</button>

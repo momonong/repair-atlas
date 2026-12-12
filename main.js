@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { cooker } from './rice.js'
+import {cutContains, quarterStart, quarterEnd} from './section.js'
 import {parts} from "./parts.js"
 
 const $=q=>document.querySelector(q)
@@ -26,11 +27,14 @@ const yaw=new T.Vector2(1,0),reduced=matchMedia('(prefers-reduced-motion:reduce)
 const ray=new T.Raycaster(),v3=new T.Vector3()
 let renderer,camera,scene,model,W,H,base=1,shift=0,centerX=0,phone,short
 let active=0,mode='whole',offline=false,focus=null,hover=null,restore=null
+let sectionStyle='quarter'
+const sectionOptions=$('#sectionOptions')
+const sectionButtons=[...sectionOptions.querySelectorAll('button')]
 let spinning=false,frame,last,tween,spread=1,depth=0
 // azimuth, elevation, zoom, target Y/Z, pan X/Y, target X, spread, cut Z, isolation
 let pose=[-23,14,1,119,0,0,0,0,0,200,0]
 const home=()=>mode==='whole'?[...views[0].slice(1,6),0,0,0,0,200,0]:
- mode==='section'?[-5,11,1,127,0,0,0,0,0,depth,0]:
+ mode==='section'?(sectionStyle==='quarter'?[42,17,1,127,0,0,0,0,0,0,0]:[-5,11,1,127,0,0,0,0,0,depth,0]):
  [-11,6,1,124+161*spread,0,0,0,0,spread,200,0]
 
 function refresh(){
@@ -42,6 +46,9 @@ function refresh(){
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===active))
  nav.hidden=mode!=='whole'
  catalog.hidden=control.hidden=mode==='whole'||inspecting
+ sectionOptions.hidden=mode!=='section'
+ sectionButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.section===sectionStyle))
+ $('#adjust').hidden=offline||(mode==='section'&&sectionStyle==='quarter')
  detail.hidden=$('#back').hidden=!inspecting
  $('#back').lastChild.textContent=mode==='section'?'返回剖面':'返回分解圖'
  $('#guide').textContent=offline?'目前顯示模型截圖，3D 操作需要 WebGL 2':
@@ -50,10 +57,10 @@ function refresh(){
  $('#percent').textContent=Math.round(zoom*100)+'%'
  $('#out').disabled=zoom<=.65
  $('#in').disabled=zoom>=5.5
- if(offline)$('#still').src=stills[mode==='whole'?Math.max(0,active):mode==='section'?5:6]||stills[0]
+ if(offline)$('#still').src=stills[mode==='whole'?Math.max(0,active):mode==='section'?(sectionStyle==='quarter'?5:7):6]||stills[0]
 }
 function fallback(){
- offline=true;setSpin(false);tween=null
+ offline=true;setSpin(false);tween=null;focus=restore=null
  main.classList.add('static')
  $('#hint svg').style.display='none'
  refresh()
@@ -82,11 +89,12 @@ function select(i,instant=false){
  if(offline){refresh();return}
  transition([...views[i].slice(1,6),0,0,0,0,200,0],instant?0:500)
 }
-function changeMode(next){
- if(next===mode&&!focus)return reset()
+function changeMode(next,style='quarter'){
+ if(next===mode&&!focus){if(!offline)reset();return}
  finish()
  const wasFocused=!!focus
  if(focus)restore.leaving=true
+ if(next==='section')sectionStyle=style
  mode=next;active=mode==='whole'?0:-1
  const section=mode==='section'
  control.querySelector('label').textContent=section?'剖面深度':'展開程度'
@@ -95,6 +103,15 @@ function changeMode(next){
  if(offline){refresh();return}
  transition(home(),wasFocused?650:880)
 }
+function setSectionStyle(style){
+ if(sectionStyle===style)return
+ finish()
+ sectionStyle=style
+ if(offline){refresh();return}
+ pose[9]=200
+ transition(home(),480)
+}
+for(const button of sectionButtons)button.onclick=()=>setSectionStyle(button.dataset.section)
 for(const b of modeButtons)b.onclick=()=>changeMode(b.dataset.mode)
 $('#assemble').onclick=()=>changeMode('whole')
 range.oninput=()=>{
@@ -179,7 +196,7 @@ function draw(time){
  camera.fov=2*Math.atan(H*base/(2*distance*zoom))*180/Math.PI
  camera.setViewOffset(W,H,W/2-centerX-px,-py-shift+mid*9/whole*(1-f)*(1-s),W,H)
  camera.updateProjectionMatrix()
- model.update(s,cut,focus,f,hover)
+ model.update(s,cut,focus,f,hover,sectionStyle==='quarter')
  renderer.render(scene,camera)
  drawLabels()
  if(spinning||tween)queue()
@@ -213,8 +230,10 @@ for(const part of parts){
 }
 function drawLabels(){
  const section=mode==='section'
+ const quarter=section&&sectionStyle==='quarter'
+ const azimuth=quarter?pose[0]-42:pose[0]
  annotations.hidden=!!(mode==='whole'||focus||tween||spinning||pose[2]>1.14||
-  short||(!section&&pose[8]<.8)||Math.abs(pose[1])>35||Math.cos(pose[0]*Math.PI/180)<.77||
+  short||(!section&&pose[8]<.8)||Math.abs(pose[1])>35||Math.cos(azimuth*Math.PI/180)<.77||
   (section&&Math.abs(pose[9])>5))
  if(annotations.hidden)return
  const top=phone?(H<741?182:205):108, bottom=H-(phone?126:95)
@@ -231,6 +250,12 @@ function drawLabels(){
   if(skip)continue
   const point=section?v3.fromArray(cutAnchors[id]):v3.copy(p.anchor3).add(p.group.position)
   const left=point.x<0
+  if(quarter && id!=='thermostat'){
+   const radius=Math.abs(point.x)
+   const angle=left?quarterStart:quarterEnd
+   point.x=radius*Math.sin(angle)
+   point.z=radius*Math.cos(angle)
+  }
   point.project(camera)
   const x=(point.x+1)*W*.5,y=(1-point.y)*H*.5
   columns[left?0:1].push({p,x,y})
@@ -259,8 +284,7 @@ function hit(x,y){
  for(const {object,point} of ray.intersectObject(model.root)){
   const part=object.userData.part
   if(!object.visible||!part?.group.visible)continue
-  const cut=object.material.uniforms.cut?.value
-  if(cut===undefined||point.z<=cut+.01)return part
+  if(object.isMesh && !cutContains(point,part.group,object.material.uniforms))return part
  }
  return null
 }
@@ -365,5 +389,14 @@ try{
  canvas.addEventListener('webglcontextrestored',()=>location.reload())
  window.addEventListener('resize',resize)
  resize();select(0,true)
- if(location.hash==="#explode"||location.hash==="#section")changeMode(location.hash.slice(1))
 }catch(e){console.error(e);fallback();refresh()}
+function openLinkedView(){
+ const hash=location.hash
+ if(hash==='#section-front'||hash==='#section'){
+  const style=hash==='#section-front'?'front':'quarter'
+  if(mode==='section'&&!focus)setSectionStyle(style)
+  else changeMode('section',style)
+ }else if(hash==='#explode')changeMode('explode')
+}
+window.addEventListener('hashchange',openLinkedView)
+openLinkedView()

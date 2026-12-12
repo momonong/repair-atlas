@@ -1,5 +1,5 @@
 import {parts} from './parts.js'
-import {sectionFaces} from './section.js'
+import {sectionFaces, quarterPlanes} from './section.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { materials, printTexture, makeShadow } from './studio.js'
@@ -330,7 +330,11 @@ export function cooker(scene,yaw){
   part.section=sectionFaces(group)
   group.traverse(o=>{o.userData.part=part})
  }
- function update(spread,depth,focus,amount,hover){
+ const closedPlanes = new T.Vector4(0,0,0,0)
+ const openPlanes = new T.Vector4()
+ function update(spread,depth,focus,amount,hover,quarter){
+  const opening = quarter ? Math.PI / 2 * T.MathUtils.clamp(1 - depth / 200, 0, 1) : 0
+  quarterPlanes(openPlanes, opening)
   for(const part of parts){
    const {group,delta}=part
    group.position.copy(delta).multiplyScalar(spread)
@@ -338,12 +342,14 @@ export function cooker(scene,yaw){
    // Keep small non-axisymmetric assemblies intact where the cut passes
    // through their centre, so they remain recognizable without open backs.
    const preserve=({left:-24,right:-24,thermostat:-34,panel:116})[part.id]
-   const plane=preserve===undefined?depth:depth>=preserve?200:-200
+   const plane = quarter ? 200 : preserve===undefined ? depth : depth>=preserve ? 200 : -200
+   const partOpening = part.id==='thermostat' || part.id==='panel' || part.id==='left' ? 0 : opening
    group.visible=alpha>.005
    if(!group.visible)continue
-   part.section(plane)
+   part.section(plane,partOpening)
    for(const mat of part.materials){
     mat.uniforms.cut.value=plane
+    mat.uniforms.quarterPlanes.value = partOpening > 0 ? openPlanes : closedPlanes
     mat.uniforms.separated.value=Math.min(1,spread*6+amount)
     mat.uniforms.visibility.value=alpha
     mat.uniforms.highlight.value=part===hover?1:0
