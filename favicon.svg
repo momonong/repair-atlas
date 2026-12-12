@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Repair Atlas 電鍋</title>
+  <style>
+    svg { color: #262626; }
+    @media (prefers-color-scheme: dark) { svg { color: #f2f2f2; } }
+  </style>
+  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 3h4m-2 0v2"/>
+    <path d="M4 10c.7-3.1 4-5 8-5s7.3 1.9 8 5M1.5 10h21"/>
+    <path d="m4 10 .8 8.3a3 3 0 0 0 3 2.7h8.4a3 3 0 0 0 3-2.7L20 10"/>
+    <path d="M10 15h4l-1.5 2"/>
+  </g>
+</svg>
