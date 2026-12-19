@@ -1,14 +1,16 @@
 # Repair Atlas 維修圖鑑
 
-從[大同電鍋](https://repair-atlas.momonong.me/)、[機械式桌扇](https://repair-atlas.momonong.me/?model=fan)或[手持吹風機](https://repair-atlas.momonong.me/?model=dryer)進入，點左上角的機種名稱即可切換。每次切換會回到新模型的外觀。
+從[大同電鍋](https://repair-atlas.momonong.me/)、[機械式桌扇](https://repair-atlas.momonong.me/?model=fan)、[手持吹風機](https://repair-atlas.momonong.me/?model=dryer)、[快煮壺](https://repair-atlas.momonong.me/?model=kettle)或[果汁機](https://repair-atlas.momonong.me/?model=blender)進入，點左上角的「換機種」即可切換。每次切換會回到新模型的外觀。
 
-本機版另有[快煮壺與果汁機](docs/countertop.md)。建置後可直接開啟 `dist/kettle.html` 或 `dist/blender.html`，也可以在同一頁用「換機種」切換。
+[快煮壺與果汁機的設計說明](docs/countertop.md)包含運作原理、故障示例依據與零件對照表。建置後也可直接開啟 `dist/kettle.html` 或 `dist/blender.html`。
 
 新增家電請依照[家電剖面與拆解設計標準](docs/appliance-design.md)。文件包含剖切與零件分組原則、動畫切換表、桌扇逐格範例，以及可複用的設計與驗收清單。
 
 ## 比較正常運作與故障
 
-選「看運作」先從剖面觀察正常運作，再按症狀名稱。圓圈標出機身內的故障位置，可以在整機和特寫之間切換。按「恢復正常」就能在同一視角比較。按停、改操作設定或離開「看運作」會結束示例。
+選「看運作」先從剖面觀察正常運作，再按症狀名稱。紅圈會直接標在故障位置，可以在整機和特寫之間切換。
+
+五台機種都能在放大後自由旋轉。轉到背面、被外殼遮住或把故障點移出畫面時，右下角的小圖會從固定方向同步顯示同一組零件。轉回能看見故障點的角度，紅圈就會回到原位。按「恢復正常」可在原角度和倍率比較。按停、改操作設定或離開「看運作」也會清除小圖與標記。
 
 | 機種 | 症狀按鈕 | 特寫 | 比較重點 |
 | --- | --- | --- | --- |
@@ -64,7 +66,7 @@ npm test
 
 網站入口為 `dist/index.html`，預設顯示電鍋。`?model=fan` 直接開啟桌扇，`?model=dryer` 開啟吹風機，`?model=kettle` 開啟快煮壺，`?model=blender` 開啟果汁機。五台都可加上 `#run` 進入正常運作，再按症狀名稱查看故障示例。所有執行期資源和 Three.js 授權均已內嵌，旋轉、切面和選取都由瀏覽器即時運算。只有使用者點選參考連結才會開啟外站。
 
-測試預設使用 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指定 Chrome 或 Chromium 路徑。測試涵蓋離線啟動、五個外觀視角、分解與組回、剖面、射線點選、零件導覽、旋轉縮放、全螢幕、六種視窗、模擬觸控與停用 WebGL 的備援。故障測試會比較實際畫布，檢查指示燈與電熱絲、扇葉與擺頭、葉輪與電熱線、壺蓋與水泡、馬達與刀片在故障和恢復前後的變化。
+測試預設使用 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指定 Chrome 或 Chromium 路徑。測試涵蓋離線啟動、五個外觀視角、分解與組回、剖面、射線點選、零件導覽、旋轉縮放、全螢幕、六種視窗、模擬觸控與停用 WebGL 的備援。故障測試會比較實際畫布，檢查指示燈與電熱絲、扇葉與擺頭、葉輪與電熱線、壺蓋與水泡、馬達與刀片在故障和恢復前後的變化。[故障小圖測試](verify-insets.cjs)會逐一檢查所有可選機種的角度切換、小圖位置、圈內零件與清除狀態。
 
 修改靜態視圖的模型後，電鍋用 `npm run stills` 更新 `stills.json`，桌扇用 `npm run stills:fan` 更新 `fan-stills.json`，吹風機用 `npm run stills:dryer` 更新 `dryer-stills.json`。快煮壺與果汁機分別用 `npm run stills:kettle` 和 `npm run stills:blender`，最後再執行測試。
 

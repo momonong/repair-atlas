@@ -4,7 +4,7 @@ import {add,group,tau,tube} from './fan-geometry.js'
 import {axisHeight,casing} from './dryer-shell.js'
 import {core} from './dryer-core.js'
 import {electrics} from './dryer-electrics.js'
-import {faultMarker} from './fault-marker.js'
+import {faultView} from './fault-marker.js'
 
 // Assembly and callout coordinates are in millimetres in the common world frame.
 export const dryerParts=[
@@ -115,9 +115,9 @@ export function dryer(scene,yaw){
   })
   p.materials=[...palette.values()]
  }
- // Circle the gap only in the fault demonstration. Keep the rings in
- // the contact frame so the housing still occludes them from the back.
- const marker=faultMarker(lever.parent,10,-3,7.5,20)
+ const drawFault=faultView(g.thermostat,{
+  radius:10,center:point=>lever.parent.localToWorld(point.set(-3,5.8,0))
+ })
  let speed=0
  function animate(dt,state){
   const hot=state.speed===2&&!state.fault
@@ -136,7 +136,6 @@ export function dryer(scene,yaw){
    slide.position.y=-21
    speed=air.heat.value=air.strength.value=rotor.rotation.z=lever.rotation.z=0
   }
-  marker.visible=state.running&&state.fault
   shade.visible=spread<.03&&!focus
   air.jets.visible=state.running&&speed>0
   // Sweep in from beyond the 54 mm shell. Reveal the flat cut faces
@@ -162,5 +161,5 @@ export function dryer(scene,yaw){
    }
   }
  }
- return {root,update,animate}
+ return {root,update,animate,drawFault}
 }

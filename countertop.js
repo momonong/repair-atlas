@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {finishes} from './fan-materials.js'
 import {add,group} from './fan-geometry.js'
-import {faultMarker} from './fault-marker.js'
+import {faultView} from './fault-marker.js'
 
 export function lathe(parent,mat,profile,cut,segments=96){
  const path=profile.map(([r,y])=>new T.Vector2(r,y))
@@ -127,53 +127,5 @@ export function assembly(scene,yaw,parts,radius,build){
   floor.material.uniforms.fade.value=(1-amount)*Math.max(0,1-10*spread)
   mechanism.pose(state,view,spread)
  }
- return {root,update,animate:mechanism.animate,drawFault:jointView(root,mechanism.joint)}
-}
-
-// If the joint leaves the visible cutaway, render the same moving assembly
-// from the open side in a small viewport. Never move the user's camera.
-function jointView(root,{center,radius,side=1}){
- const overlay=new T.Scene(),point=new T.Vector3(),eye=new T.Vector3()
- const ring=faultMarker(overlay,radius,0,0,0)
- ring.visible=true
- const d=radius*1.55
- const inset=new T.OrthographicCamera(-d,d,d,-d,1,850)
- return (renderer,camera,{width,height,top,bottom},cut)=>{
-  center(ring.position)
-  point.copy(ring.position).applyMatrix4(camera.matrixWorldInverse)
-  const size=radius*height*camera.projectionMatrix.elements[5]/(-2*point.z)
-  point.applyMatrix4(camera.projectionMatrix)
-  const x=(1+point.x)*width/2,y=(1-point.y)*height/2,r=Math.max(18,size)
-  eye.subVectors(camera.position,ring.position).normalize()
-  const visible=cut===1&&eye.z>.76&&Math.abs(eye.y)<.36&&
-   x>r&&x<width-r&&y>top+r&&y<height-bottom-r
-  const clear=renderer.autoClear
-  renderer.autoClear=false
-  if(!visible){
-   const span=Math.round(Math.min(194,width*.36,(height-top-bottom)*.52))
-   const left=side>0?width-span-12:12,low=Math.round(bottom+8)
-   inset.position.copy(ring.position)
-   inset.position.z+=400
-   inset.updateMatrixWorld()
-   renderer.setScissorTest(true)
-   renderer.setScissor(left-2,low-2,span+4,span+4)
-   renderer.setClearColor(0xb7bfbe)
-   renderer.clear()
-   renderer.setScissor(left,low,span,span)
-   renderer.setViewport(left,low,span,span)
-   renderer.setClearColor(0xf4f4f2)
-   renderer.clear()
-   renderer.render(root,inset)
-  }
-  const lens=visible?camera:inset
-  ring.scale.setScalar(visible?r/size:1)
-  ring.quaternion.copy(lens.quaternion)
-  renderer.clearDepth()
-  renderer.render(overlay,lens)
-  if(!visible){
-   renderer.setScissorTest(false)
-   renderer.setViewport(0,0,width,height)
-  }
-  renderer.autoClear=clear
- }
+ return {root,update,animate:mechanism.animate,drawFault:faultView(root,mechanism.joint)}
 }

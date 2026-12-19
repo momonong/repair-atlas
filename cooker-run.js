@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {quarterPlanes} from './section.js'
-import {faultMarker} from './fault-marker.js'
+import {faultView} from './fault-marker.js'
 
 // The teaching window is centred on the front-right arc of the real tube.
 // Its helix is enlarged to make a break in the wire legible on a phone.
@@ -42,18 +42,22 @@ function filament(heat,temperature){
   window.add(cap)
   return cap
  })
- const marker=faultMarker(window,10,0,42,0,axis)
- marker.position.copy(polar(axis,90,42))
- return (opening,broken)=>{
+ function update(opening,broken){
   window.visible=opening>0
   bridge.visible=!broken
-  marker.visible=broken&&opening>=span
   ends.forEach((end,i)=>{
    const angle=axis+(i?opening:-opening)
    end.position.copy(polar(angle,84,42))
    end.rotation.y=angle+Math.PI/2
   })
  }
+ // Isolate the coil so the far arc of the copper sheath cannot visually
+ // bridge the break in the orthographic view.
+ const gap=polar(axis,84,42)
+ const drawFault=faultView(window,{
+  radius:10,azimuth:axis,center:point=>window.localToWorld(point.copy(gap))
+ })
+ return {update,drawFault}
 }
 
 function steam(basin,temperature){
@@ -118,9 +122,9 @@ export function cooking({panel,heat,basin,thermostat},lever){
    tube.quarterPlanes.value=quarterPlanes(planes,opening*(1-view.run))
   }
   tube.windowAngle.value=span*T.MathUtils.smoothstep(view.run,.65,1)
-  wire(tube.windowAngle.value,state.running&&state.fault)
+  wire.update(tube.windowAngle.value,state.running&&state.fault)
   vapor(dt,view.run>.88)
   dt=0
  }
- return {animate,update}
+ return {animate,update,drawFault:wire.drawFault}
 }

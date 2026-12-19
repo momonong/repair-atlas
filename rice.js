@@ -369,5 +369,5 @@ export function cooker(scene,yaw){
   shadow.visible=opacity>.01
   shadow.material.uniforms.opacity.value=opacity
  }
- return {root,update,animate:run.animate}
+ return {root,update,animate:run.animate,drawFault:run.drawFault}
 }

@@ -67,7 +67,7 @@ const index=$('#index'),range=$('#range'),catalog=$('#catalog'),detail=$('#detai
 const annotations=$('#annotations'),control=$('#control'),stills=art?.stills??__STILLS__
 const yaw=new T.Vector2(1,0),reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const ray=new T.Raycaster(),v3=new T.Vector3()
-let renderer,camera,scene,model,W,H,base=1,shift=0,centerX=0,phone,short
+let renderer,camera,scene,model,faultBounds,W,H,base=1,shift=0,centerX=0,phone,short
 let active=0,mode='whole',offline=false,focus=null,hover=null,restore=null
 let sectionStyle='quarter',visibleStyle='quarter'
 const sectionOptions=$('#sectionOptions')
@@ -286,11 +286,19 @@ function draw(time){
  const separation=s*(1-view.cut)
  model.update(separation,cut,focus,f,hover,visibleStyle==='quarter',drive.state,view)
  renderer.render(scene,camera)
- if(drive.state.running&&drive.state.fault)model.drawFault?.(renderer,camera,fit,view.cut)
+ if(drive.state.running&&drive.state.fault&&view.cut===1&&view.run===1){
+  // Use actual control edges, including the phone's safe area, for every model.
+  faultBounds??={
+   width:W,height:H,top:Math.ceil($('#airStatus').getBoundingClientRect().bottom)+8,
+   bottom:H-Math.floor($('footer').getBoundingClientRect().top)+17
+  }
+  model.drawFault(renderer,camera,faultBounds)
+ }else faultBounds=null
  drawLabels()
  if(spinning||tween||moving)queue()
 }
 function resize(){
+ faultBounds=null
  W=canvas.clientWidth;H=canvas.clientHeight
  if(!W||!H||offline)return
  phone=matchMedia('(max-width:980px) and (orientation:portrait), (max-width:730px) and (min-height:611px)').matches

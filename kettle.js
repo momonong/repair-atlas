@@ -211,7 +211,7 @@ function build(g,m,root){
   lamp.material.uniforms.heat.value=press*view.run
   water(time,heat,view.run,gap)
  }
- const joint={radius:19,side:-1,center:point=>{
+ const joint={radius:19,center:point=>{
   lip.getWorldPosition(point)
   point.y=(point.y+220)/2
  }}
