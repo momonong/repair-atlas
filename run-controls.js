@@ -10,7 +10,7 @@ const examples={
  },
  fan:{
   label:'風速',keys:['停','弱','中','強'],start:1,zoom:'看傳動',
-  symptom:'有風不擺',cause:'連桿脫落，扇葉轉但機頭不擺',
+  symptom:'有風不擺',cause:'馬達後方的連桿脫落，機頭不擺',
   normal:s=>s.swing?'曲柄帶動連桿，機頭左右擺動':'擺頭已關閉，扇葉繼續轉動'
  },
  dryer:{
@@ -24,7 +24,7 @@ export function runControls(model,{start,resetView,queue}){
  const example=examples[model],fan=model==='fan',dryer=model==='dryer'
  const run=$('[data-mode=run]'),controls=$('#drive'),keys=$('#speeds')
  const swing=$('#swing'),fault=$('#fault'),detail=$('#driveView'),status=$('#airStatus')
- const state={speed:example.start,swing:fan,section:false,fault:false,close:false,running:false}
+ const state={speed:example.start,swing:fan,fault:false,close:false,running:false}
  if(fan||dryer){
   $('[data-section=quarter]').textContent=fan?'馬達特寫':'風道特寫'
   $('[data-section=front]').textContent='整機剖面'
@@ -50,7 +50,6 @@ export function runControls(model,{start,resetView,queue}){
   const heating=!fan&&state.speed===example.start
   status.dataset.status=state.fault?'fault':!state.speed?'off':heating?'hot':'cold'
   status.textContent=state.fault?'故障示例 · '+example.cause:!state.speed?'停機':example.normal(state)
-  state.section=!fan||state.close
   queue()
  }
  function select(speed){
@@ -82,7 +81,6 @@ export function runControls(model,{start,resetView,queue}){
    state.close=state.fault=false
    if(running)select(fan&&state.speed?state.speed:example.start)
   }
-  state.section=mode==='section'||(running&&(!fan||state.close))
  }
  function press(mesh){
   const {speed,oscillator,cool,selector,cook}=mesh.userData

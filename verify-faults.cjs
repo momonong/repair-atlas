@@ -20,25 +20,34 @@ async function frames(model){
   }
   ctx.drawImage(canvas,0,0,w,h)
   const pixels=ctx.getImageData(0,0,w,h).data
-  let lamp=0,heater=0,marker=0
+  let lamp=0,heater=0,marker=0,cut=0,headMarker=0
   const edge=[],blades=[]
   for(let y=200;y<690;y++){
-   let left=w,right=0
+   let right=0
    for(let x=0;x<w;x++){
     const i=(y*w+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2]
     if(r>225&&g<175&&b<74){
      if(x<140&&y>530)lamp++
      if(x>=140)heater++
     }
-    if(r>155&&r<190&&g>40&&g<70&&b<40)marker++
+    // In the 390 × 844 overview the cut motor housing is to the right
+    // of the shaft. A separate inset beside the stand is outside this area.
+    const head=x>w/2&&y<480
+    if(head&&r>172&&r<242&&r-g>53&&r-g<82&&g-b>15&&g-b<35)cut++
+    if(r>155&&r<190&&g>40&&g<70&&b<40){
+     marker++
+     if(head)headMarker++
+    }
     if(y<520){
-     if(r<225&&g<225){left=Math.min(left,x);right=x}
+     if(r<225&&g<225)right=x
      if(b-r>60)blades.push(i)
     }
    }
-   if(y<520)edge.push(left,right)
+   // The exposed blade tips change the left edge even when the head
+   // has stopped. Track the rear silhouette above the moving crank.
+   if(y<400)edge.push(right)
   }
-  return {lamp,heater,marker,edge,blades}
+  return {lamp,heater,marker,cut,headMarker,edge,blades}
  }
  const change=(a,b)=>a.edge.reduce((sum,x,i)=>sum+Math.abs(x-b.edge[i]),0)
  try{
@@ -46,7 +55,7 @@ async function frames(model){
   if(model==='fan')press('[data-speed="3"]')
   const normal=sample(8),working=sample(6)
   press('#fault')
-  const fault=sample(10),later=sample(6)
+  const first=sample(1),fault=sample(9),later=sample(6)
   press('#driveView')
   const close=sample(2)
   press('#fault')
@@ -58,12 +67,46 @@ async function frames(model){
   const bladePixels=new Set(fault.blades)
   return {lamp:[working.lamp,later.lamp,off.lamp],heat:[working.heater,later.heater,back.heater],
    outline:[change(normal,working),change(fault,later),change(back,again)],
-   blades:later.blades.filter(i=>!bladePixels.has(i)).length,ring:[close.marker,restored.marker]}
+   blades:later.blades.filter(i=>!bladePixels.has(i)).length,ring:[close.marker,restored.marker],
+   housing:[working.cut,later.cut,back.cut],
+   wholeRing:[working.marker,first.headMarker,later.headMarker,back.marker]}
  }finally{
   window.requestAnimationFrame=raf
   performance.now=now
   for(const fn of pending)raf.call(window,fn)
  }
+}
+
+// Use the rendered ring to locate the joint, so a circle over an empty
+// housing, a flattened ellipse or a marker under the controls cannot pass.
+async function visibleLinkage(){
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+ const copy=document.createElement('canvas')
+ const w=copy.width=innerWidth,h=copy.height=innerHeight
+ const ctx=copy.getContext('2d')
+ ctx.drawImage(document.querySelector('#surface'),0,0,w,h)
+ const pixels=ctx.getImageData(0,0,w,h).data
+ let left=w,right=0,top=h,bottom=0
+ for(let i=0;i<pixels.length;i+=4){
+  const r=pixels[i],g=pixels[i+1],b=pixels[i+2]
+  if(r>155&&r<190&&g>40&&g<70&&b<40){
+   const x=i/4%w,y=Math.floor(i/4/w)
+   left=Math.min(left,x);right=Math.max(right,x)
+   top=Math.min(top,y);bottom=Math.max(bottom,y)
+  }
+ }
+ const diameter=right-left
+ if(diameter<26||Math.abs(diameter-(bottom-top))>3||left<=0||right>=w-1||
+    top<=document.querySelector('#airStatus').getBoundingClientRect().bottom||
+    bottom>=document.querySelector('#drive').getBoundingClientRect().top)return false
+ const cx=(left+right)/2,cy=(top+bottom)/2
+ let brass=0
+ for(let y=Math.ceil(cy);y<bottom;y++)for(let x=left;x<right;x++){
+  if(Math.hypot(x-cx,y-cy)>diameter*.39)continue
+  const i=(y*w+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2]
+  if(r>105&&r-g>12&&g-b>24&&g>r*.6)brass++
+ }
+ return brass>6
 }
 
 async function check(){
@@ -83,16 +126,20 @@ async function check(){
    await phone.goto(url+'?model='+model)
    await phone.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
    const result=await phone.evaluate(frames,model)
-   const {lamp,heat,outline,ring,blades}=result
+   const {lamp,heat,outline,ring,wholeRing,housing,blades}=result
    assert(ring[0]>ring[1]+50,'Fault location must be marked in detail view')
    if(model==='cooker'){
     assert(lamp[0]>10&&lamp[1]>=.9*lamp[0]&&lamp[2]<.2*lamp[0],'Lamp stays lit until stop')
     assert(heat[0]>45&&heat[1]<heat[0]*.4&&heat[2]>heat[0]*.9,'Heater cools and recovers')
     console.log('Cooker lamp (on/fault/off)',lamp,'heater (on/fault/restored)',heat)
    }else{
+    assert(Math.min(...housing)>500,'Motor cut faces must remain visible during operation: '+housing)
+    const [before,first,later,after]=wholeRing
+    assert(Math.min(first,later)>Math.max(before,after)+50,
+     'Fan fault must be circled on the head before pressing 看傳動 and clear on recovery: '+wholeRing)
     assert(outline[0]>120&&outline[1]<30&&outline[2]>120,'Head stops and resumes swinging')
     assert(blades>350,'Blades must keep turning even with a detached rod')
-    console.log('Fan outline motion (on/fault/restored)',outline,'blade pixels changed in fault',blades)
+    console.log('Fan outline motion (on/fault/restored)',outline,'blade pixels changed in fault',blades,'whole ring',wholeRing)
    }
    await phone.tap('[data-mode=whole]')
    await phone.goto(url+'?model='+model+'#run')
@@ -113,6 +160,19 @@ async function check(){
      return r.width&&r.height&&(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)
     }).map(el=>el.innerText))
     assert.deepEqual(outside,[],width+'×'+height)
+    if(model==='fan'){
+     assert(await phone.evaluate(visibleLinkage),'Circled rod in transmission view at '+width)
+     await phone.tap('#driveView')
+     assert(await phone.evaluate(visibleLinkage),'Circled rod in whole view at '+width)
+     await phone.tap('#driveView')
+    }
+   }
+   if(model==='fan'){
+    await phone.mouse.move(90,400)
+    await phone.mouse.down()
+    await phone.mouse.move(365,400)
+    await phone.mouse.up()
+    assert(await phone.evaluate(visibleLinkage),'The hidden side needs a visible detail')
    }
    await phone.tap('#fault')
    assert.equal(await pressed('#driveView'),'true')

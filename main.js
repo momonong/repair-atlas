@@ -121,7 +121,7 @@ function transition(to,ms=630){
  tween.startView={...view}
  tween.endView={
   whole:Number(mode==='whole'),run:Number(mode==='run'),
-  cut:Number(drive.state.section&&!to[10]),close:Number(drive.state.close)
+  cut:Number((mode==='section'||mode==='run')&&!to[10]),close:Number(drive.state.close)
  }
  tween.fromStyle=visibleStyle
  tween.toStyle=mode==='run'?'quarter':sectionStyle
@@ -250,8 +250,8 @@ function draw(time){
  base=mix(whole,exploded,s)
  shift=short?0:phone?33-29*view.whole:0
  centerX=W/2
- if(!isCooker){
-  const fit=framing(W,H,phone,short,view,pose)
+ const fit=!isCooker&&framing(W,H,phone,short,view,pose)
+ if(fit){
   base=fit.base;shift=fit.shift
  }else{
   base=mix(base,Math.max(base,(phone?502:685)/W),view.cut-view.run)
@@ -278,6 +278,7 @@ function draw(time){
  const separation=s*(1-view.cut)
  model.update(separation,cut,focus,f,hover,visibleStyle==='quarter',drive.state,view)
  renderer.render(scene,camera)
+ if(drive.state.running&&drive.state.fault)model.drawFault?.(renderer,camera,fit,view.cut)
  drawLabels()
  if(spinning||tween||moving)queue()
 }

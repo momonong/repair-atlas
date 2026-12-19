@@ -54,11 +54,16 @@ async function check(p,model,width,height){
    move('explode',880)
    move('section',880)
    if(last!==cut)throw Error('Disassembled parts did not rejoin at the cutaway')
-   if(model==='cooker'){
+   if(model==='cooker'||model==='fan'){
     move('front',480)
     move('run',880)
     move('whole',880)
-    if(last!==home)throw Error('The heater or switch did not reset after cooking')
+    if(last!==home)throw Error(model+' did not reset after operation')
+    if(model==='fan'){
+     move('run',880)
+     move('whole',880)
+     if(last!==home)throw Error('The moving fan cutaway did not close on return to the exterior')
+    }
    }
   }finally{
    window.requestAnimationFrame=raf

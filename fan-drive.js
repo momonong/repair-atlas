@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {add,box,cylinder,group,radial,ring,screw,tau,tube,turned} from './fan-geometry.js'
+import {faultMarker} from './fault-marker.js'
 
 export function housing(parent,m){
  // The bell is hollow all the way to the slotted rear cover.
@@ -121,14 +122,16 @@ export function gearbox(parent,m){
  }
  const crank=group(parent,0,-43,-104)
  cylinder(crank,m.zinc,13,4,0,0,0,'y')
- cylinder(crank,m.brass,3,11,10,-4,0,'y')
- const link=box(parent,m.brass,[7,3.2,60],1.5,0,-48,0)
+ const pin=cylinder(crank,m.brass,3,11,10,-4,0,'y')
+ const length=60
+ const link=box(parent,m.brass,[7,3.2,length],1.5,0,-48,0)
+ const tip=group(link,0,0,-length/2)
  const anchor=group(parent)
  cylinder(anchor,m.brass,4.5,23,0,-56,0,'y')
  box(parent,m.zinc,[12,8,12],2,20,-8,-87)
  // The rod drives an eccentric pin about the vertical neck axis. Solve
  // the triangle at every phase so both ends stay pinned as the head turns.
- const pivotZ=-48,arm=21,length=60
+ const pivotZ=-48,arm=21
  function linkage(phase,drop){
   const x=10*Math.cos(phase),z=-104-10*Math.sin(phase)
   const distance=Math.hypot(x,z-pivotZ)
@@ -144,11 +147,67 @@ export function gearbox(parent,m){
   return angle
  }
  const straight=linkage(0,0)
- return (rotation,phase,crankPhase=phase,drop=0)=>{
+ function turn(rotation,phase,crankPhase=phase,drop=0){
   driven.rotation.y=pinion.rotation.y=-rotation*3/24
   output.rotation.y=rotation*3/54+.06
   crank.rotation.y=crankPhase
   const heading=straight-linkage(phase,drop)
   return Math.atan2(Math.sin(heading),Math.cos(heading))
+ }
+ return {turn,pin,tip}
+}
+
+// Look at the very same moving crank and rod from the open side, independent
+// of the user's orbit and the angle at which the head stopped swinging.
+export function linkageDetail(drive,{pin,tip}){
+ const inset=new T.OrthographicCamera(-1,1,1,-1,1,500)
+ inset.rotation.set(-.18,Math.PI/2+.18,0,'YXZ')
+ inset.position.set(0,-32,-80)
+ inset.translateZ(250)
+ drive.add(inset)
+ inset.layers.enable(1)
+ for(const [radius,z,color] of [[67,-321,0xc6cbc9],[66,-320,0xffffff]]){
+  const disk=add(inset,new T.CircleGeometry(radius,96),new T.MeshBasicMaterial({color}),0,0,z)
+  disk.layers.set(1)
+ }
+ const overlay=new T.Scene(),ringRadius=22
+ const marker=faultMarker(overlay,ringRadius,0,0,0)
+ marker.visible=true
+ const projected=new T.Vector3(),direction=new T.Vector3()
+ return (renderer,camera,{width,height,top,bottom},cut)=>{
+  // Follow both ends as the pin revolves and the rod drops away.
+  pin.getWorldPosition(marker.position).lerp(tip.getWorldPosition(projected),.5)
+  projected.copy(marker.position).applyMatrix4(camera.matrixWorldInverse)
+  const projectedRadius=ringRadius*height*camera.projectionMatrix.elements[5]/(-2*projected.z)
+  const radius=Math.max(18,projectedRadius)
+  projected.applyMatrix4(camera.projectionMatrix)
+  const x=(1+projected.x)*width/2,y=(1-projected.y)*height/2
+  drive.worldToLocal(direction.copy(camera.position)).normalize()
+  const openSide=direction.x>.48&&Math.abs(direction.y)<.55&&direction.z<.5
+  const direct=cut===1&&openSide&&
+   x-radius>0&&x+radius<width&&y-radius>top&&y+radius<height-bottom
+  // Keep the ring readable on a small screen while pointing at the joint
+  // in the full cutaway. Only a hidden joint needs the separate inset.
+  marker.scale.setScalar(direct?radius/projectedRadius:1)
+  const clear=renderer.autoClear
+  renderer.autoClear=false
+  if(!direct){
+   // Reserve the space next to the stand on narrow portrait screens.
+   const room=height-top-bottom,portrait=width<room*1.45
+   const size=Math.min(222,portrait?width*.34:width*.26,room*.55)
+   const cx=Math.min(width-size/2-10,width/2+room*.42+size/2)
+   const cy=top+room*(portrait?.75:.48)
+   const scale=134/size
+   inset.left=-cx*scale;inset.right=(width-cx)*scale
+   inset.top=cy*scale;inset.bottom=(cy-height)*scale
+   inset.updateProjectionMatrix()
+   renderer.clearDepth()
+   renderer.render(drive,inset)
+  }
+  const lens=direct?camera:inset
+  lens.getWorldQuaternion(marker.quaternion)
+  renderer.clearDepth()
+  renderer.render(overlay,lens)
+  renderer.autoClear=clear
  }
 }

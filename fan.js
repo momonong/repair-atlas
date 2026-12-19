@@ -3,8 +3,7 @@ import {finishes,floorShadow} from './fan-materials.js'
 import {group,tau} from './fan-geometry.js'
 import {guards,impeller} from './fan-rotor.js'
 import {pedestal,pivot} from './fan-stand.js'
-import {housing,motor,gearbox} from './fan-drive.js'
-import {faultMarker} from './fault-marker.js'
+import {housing,motor,gearbox,linkageDetail} from './fan-drive.js'
 
 export const fanViews=[
  ['立體',29,12,1,232,12,'M12 2 21 7v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10'],
@@ -58,7 +57,7 @@ export function fan(scene,yaw){
  motor(g.stator,spinRotor,m)
  const drive=gearbox(g.drive,m)
  let phase=0,crankPhase=0,drop=0,angle=0,velocity=0
- drive(0,0)
+ drive.turn(0,0)
  root.updateMatrixWorld(true)
  // Share materials within a part but keep clipping and selection independent.
  for(const part of fanParts){
@@ -84,7 +83,6 @@ export function fan(scene,yaw){
   part.materials=[...palette.values()]
  }
 
- const marker=faultMarker(g.drive,21,17,-50,-104,Math.PI/2)
  function animate(dt,settings){
   const {speed,swing,fault}=settings
   const target=[0,.85,1.6,2.55][speed]
@@ -105,7 +103,7 @@ export function fan(scene,yaw){
   }
   drop=T.MathUtils.damp(drop,fault?1:0,9,dt)
   if(!fault&&drop<.001)drop=0
-  head.rotation.y=drive(angle,phase,crankPhase,drop)
+  head.rotation.y=drive.turn(angle,phase,crankPhase,drop)
   spinRotor.rotation.z=spinCap.rotation.z=spinBlades.rotation.z=angle
   return velocity>0||speed>0||drop>0||crankPhase!==phase
  }
@@ -118,10 +116,9 @@ export function fan(scene,yaw){
    const swing=Math.atan2(Math.sin(phase),Math.cos(phase))*view.run
    const travel=(tau-angle%tau)%tau
    const turn=angle+travel*(1-view.run)
-   head.rotation.y=drive(turn,swing,crankPhase+(tau-crankPhase%tau)%tau*(1-view.run),drop*view.run)
+   head.rotation.y=drive.turn(turn,swing,crankPhase+(tau-crankPhase%tau)%tau*(1-view.run),drop*view.run)
    spinRotor.rotation.z=spinCap.rotation.z=spinBlades.rotation.z=turn
   }
-  marker.visible=settings.running&&settings.fault&&view.close>.5
   pin.position.y=settings.swing?-7*view.run:0
   keys.forEach((key,i)=>{
    const idle=i===0?-2:4
@@ -162,5 +159,5 @@ export function fan(scene,yaw){
   shadow.visible=spread<.1&&amount<1
   shadow.material.uniforms.opacity.value=(1-amount)*Math.max(0,1-spread*10)
  }
- return {root,update,animate}
+ return {root,update,animate,drawFault:linkageDetail(g.drive,drive)}
 }
