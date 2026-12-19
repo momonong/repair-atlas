@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>大同電鍋 · Repair Atlas 維修圖鑑</title>
-<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,__FAVICON__">
+<title>Repair Atlas 維修圖鑑</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="__FAVICON__">
 <style>
 :root{--ground:#f4f4f2;--ink:#20211f;--sub:#5d605c;--soft:#e7e8e5;--paper:#fff;--edge:#d8d9d6;--gutter:clamp(20px,3vw,52px);font-family:Arial,"Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--ground);font-variant-numeric:tabular-nums}
 *{box-sizing:border-box}
@@ -185,15 +185,31 @@ h2{font-size:28px;margin:14px 0 10px;line-height:1.4;font-weight:600}
  [data-view=section] #adjust{gap:5px}
  [data-view=section] #range{width:12vw}
 }
+h1{position:relative;display:flex;align-items:center;gap:10px;width:max-content}
+h1 select{pointer-events:auto;position:absolute;inset:-4px 0;width:100%;height:calc(100% + 8px);cursor:pointer;opacity:0;font:16px sans-serif}
+h1:focus-within{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+.switch{display:flex;align-items:center;gap:3px;padding:4px 7px;color:#424641;background:var(--soft);font-weight:500;line-height:1.4;font-size:12px;letter-spacing:0;border-radius:7px}
+h1:hover .switch{background:#d9dbd6}
+.switch svg{width:15px;height:15px}
+@media(max-width:374px),(max-width:750px) and (orientation:landscape){.switch span{display:none}h1{gap:5px}.switch{padding:4px}}
 </style>
+<style id="fanStyle" media="not all">/*EXTRA_CSS*/</style>
 </head>
 <body>
-<main aria-label="Repair Atlas 大同電鍋立體圖鑑">
- <canvas id="surface" tabindex="0" aria-label="大同翠綠電鍋三維模型，拖曳或按方向鍵旋轉，滾輪或加減鍵縮放，Home 鍵重設"></canvas>
- <img id="still" alt="大同電鍋模型的靜態視圖">
+<main data-default="__DEFAULT__">
+ <canvas id="surface" tabindex="0" aria-label="三維模型，拖曳或按方向鍵旋轉，滾輪或加減鍵縮放，Home 鍵重設"></canvas>
+ <img id="still" alt="模型的靜態視圖">
  <div id="annotations" hidden><svg id="leaders" aria-hidden="true"></svg></div>
  <header>
-  <div><h1>大同電鍋</h1><p>TAC-10L-DG<span>·</span>翠綠<span>·</span><b class="capacity" style="font-weight:400">10 人份</b></p></div>
+  <div>
+   <h1><span id="appliance"></span><span class="switch" aria-hidden="true"><span>換機種</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+    <select id="models" aria-label="切換機種">
+     <option value="cooker">大同電鍋</option>
+     <option value="fan">機械式桌扇</option>
+    </select>
+   </h1>
+   <p id="specs"></p>
+  </div>
   <div id="modes" role="group" aria-label="檢視模式">
    <button data-mode="whole"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10"/></svg>外觀</button>
    <button data-mode="section"><svg viewBox="0 0 24 24"><path d="M12 2v20M8 4a8.9 8.9 0 0 0 0 16M16 4a8.9 8.9 0 0 1 0 16M13 9l4-4m-4 9 7-7m-7 12 8-8m-3 7 2-2"/></svg>看剖面</button>

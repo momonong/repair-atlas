@@ -4,7 +4,7 @@ const catalogue = 'https://www.tatung.com/Product/Consumer/5037'
 const manual = 'https://www.tage.com.tw/uploads/about_expo_intro/file/1753239646820.pdf'
 const photo = 'https://www.mobile01.com/topicdetail.php?f=729&t=5258809'
 const bottom = 'https://www.mobile01.com/topicdetail.php?f=729&t=3546229'
-export const parts = [
+export const parts = /* @__PURE__ */ [
  // id, title, description, displacement, callout anchor, initial orbit, reference
  ['knob','鍋蓋鈕','頂面有三組同心弧紋。轉到下方，可以看到握把與鍋蓋相接的圓座。',[0,574,0],[-17,254,12],[-24,28]],
  ['lid','外鍋蓋','圓頂罩住外鍋，讓蒸氣留在鍋內。沿著邊緣看，可以看到薄板向外捲起的輪廓。',[0,505,0],[106,207,62],[-24,21]],

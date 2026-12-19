@@ -1,0 +1,38 @@
+#drive,#speeds{display:flex;align-items:center;gap:6px}
+#drive{grid-row:1;grid-column:2;pointer-events:auto;justify-self:center;white-space:nowrap}
+#speeds{padding:4px;background:var(--soft);border-radius:11px;gap:2px}
+#speeds button{height:34px;min-width:43px}
+#drive [aria-pressed=true]{background:var(--ink);color:white}
+#drive>button{background:white}
+#drive>button[aria-pressed=true]{background:#1c5059}
+[data-view=run].closeup #drive{background:var(--ground);outline:5px solid var(--ground)}
+#catalog small{max-width:195px}
+[data-view=section] #catalog,[data-view=section] #control{background:var(--ground);border-radius:8px;box-shadow:0 0 0 4px var(--ground)}
+@media(min-width:981px) and (max-width:1150px){
+ #modes button{padding:0 9px}
+ #spin{font-size:0;gap:0;width:40px}
+}
+@media(max-width:980px) and (orientation:portrait),(max-width:730px) and (min-height:611px){
+ #drive{grid-column:1/-1;grid-row:2;gap:6px}
+ #speeds button{padding:0 9px;min-width:34px}
+ #drive>button{font-size:13px;padding:0 10px}
+ #modes{width:min(100%,402px)}
+ #modes button{gap:4px;padding:0 4px}
+ #catalog small{max-width:none}
+}
+@media(max-width:760px),(max-height:610px){
+ #modes svg,#drive svg{display:none}
+ #drive{gap:4px}
+ #speeds button{padding:0 6px;min-width:31px}
+ #drive>button{font-size:13px;padding:0 9px}
+}
+@media(max-height:610px) and (orientation:landscape){
+ #drive{grid-column:2;grid-row:1}
+ #speeds button{height:30px}
+}
+@media(max-width:560px) and (orientation:landscape){
+ #modes button{padding:0 4px;font-size:11px}
+ header>div>p{display:none}
+ h1{font-size:16px}
+ .tools #full{display:none}
+}

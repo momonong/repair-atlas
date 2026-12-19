@@ -1,13 +1,41 @@
 import * as T from 'three'
 import { cooker } from './rice.js'
 import {cutContains, quarterStart, quarterEnd} from './section.js'
-import {parts} from "./parts.js"
+import {parts as cookerParts} from './parts.js'
+import {fan,fanViews,fanParts} from './fan.js'
+import {fanControls,fanHome,fanFraming,fanAnchors} from './fan-controls.js'
 
 const $=q=>document.querySelector(q)
 const canvas=$('#surface'), main=$('main'), nav=$('nav')
+const models=$('#models'),page=new URL(location.href)
+const requested=page.searchParams.get('model')
+models.value=[...models.options].some(o=>o.value===requested)?requested:main.dataset.default
+const isFan=models.value==='fan'
+const parts=isFan?fanParts:cookerParts
+const title=models.selectedOptions[0].text
+const [number,color,size]=isFan?['ATLAS 12','湖水藍','三段風速']:['TAC-10L-DG','翠綠','10 人份']
+document.title=title+' · Repair Atlas 維修圖鑑'
+$('#appliance').textContent=title
+$('#specs').innerHTML=number+'<span>·</span>'+color+'<span>·</span><b class="capacity" style="font-weight:400">'+size+'</b>'
+main.setAttribute('aria-label','Repair Atlas '+title+'立體圖鑑')
+canvas.setAttribute('aria-label',title+canvas.getAttribute('aria-label'))
+$('#still').alt=title+'模型的靜態視圖'
+if(isFan){
+ $('#fanStyle').media='all'
+ $('link[rel=icon]').href=__FAN_ICON__
+}
+models.onchange=()=>{
+ const next=new URL(location.href)
+ if(models.value===main.dataset.default)next.searchParams.delete('model')
+ else next.searchParams.set('model',models.value)
+ next.hash=''
+ // Keep the selector in sync when returning via the back/forward cache.
+ models.value=isFan?'fan':'cooker'
+ location.assign(next)
+}
 $('.tools').prepend($('#spinButton').content.cloneNode(true))
 const spin=$('#spin')
-const views=[
+const views=isFan?fanViews:[
  ['立體',-23,14,1,119,0,'M12 2 21 7v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10'],
  ['正面',0,4,1,130,0,'M4 9h16l-1.5 10H5.5ZM4 7l2-3h12l2 3M10 15h4v4h-4ZM2 9h20'],
  ['側面',-90,9,1,124,0,'M5 8h14l-1 11H6ZM6 6l1-2h10l1 2M9 9h6v3H9z'],
@@ -20,9 +48,12 @@ const buttons=views.map(([name,,,,,,d],i)=>{
  b.onclick=()=>select(i);nav.append(b);return b
 })
 const clamp=T.MathUtils.clamp, mix=T.MathUtils.lerp
+const drive=isFan?fanControls({
+ start:()=>changeMode('run'),resetView:reset,queue
+}):null
 const modeButtons=[...document.querySelectorAll('[data-mode]')]
 const index=$('#index'),range=$('#range'),catalog=$('#catalog'),detail=$('#detail')
-const annotations=$('#annotations'),control=$('#control'),stills=__STILLS__
+const annotations=$('#annotations'),control=$('#control'),stills=isFan?__FAN_STILLS__:__STILLS__
 const yaw=new T.Vector2(1,0),reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const ray=new T.Raycaster(),v3=new T.Vector3()
 let renderer,camera,scene,model,W,H,base=1,shift=0,centerX=0,phone,short
@@ -33,26 +64,30 @@ const sectionButtons=[...sectionOptions.querySelectorAll('button')]
 let spinning=false,frame,last,tween,spread=1,depth=0
 // azimuth, elevation, zoom, target Y/Z, pan X/Y, target X, spread, cut Z, isolation
 let pose=[-23,14,1,119,0,0,0,0,0,200,0]
-const home=()=>mode==='whole'?[...views[0].slice(1,6),0,0,0,0,200,0]:
+const home=()=>isFan?fanHome(mode,sectionStyle,spread,drive.state.close,phone):mode==='whole'?[...views[0].slice(1,6),0,0,0,0,200,0]:
  mode==='section'?(sectionStyle==='quarter'?[42,17,1,127,0,0,0,0,0,0,0]:[-5,11,1,127,0,0,0,0,0,depth,0]):
  [-11,6,1,124+161*spread,0,0,0,0,spread,200,0]
 
 function refresh(){
  const zoom=pose[2],inspecting=!!(focus&&!restore?.leaving)
- main.classList.toggle('closeup',!offline&&zoom>1.12)
+ main.classList.toggle('closeup',!offline&&(zoom>1.12||(isFan&&pose[9]<100)))
+ drive?.sync(mode,offline)
+ const inspectingParts=mode==='section'||mode==='explode'
  main.classList.toggle('explore',mode!=='whole')
  main.dataset.view=mode
  modeButtons.forEach(b=>b.setAttribute('aria-pressed',mode===b.dataset.mode))
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===active))
  nav.hidden=mode!=='whole'
- catalog.hidden=control.hidden=mode==='whole'||inspecting
+ catalog.hidden=control.hidden=!inspectingParts||inspecting
  sectionOptions.hidden=mode!=='section'
  sectionButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.section===sectionStyle))
- $('#adjust').hidden=offline||(mode==='section'&&sectionStyle==='quarter')
+ $('#adjust').hidden=offline||(isFan&&mode==='section')||(mode==='section'&&sectionStyle==='quarter')
  detail.hidden=$('#back').hidden=!inspecting
  $('#back').lastChild.textContent=mode==='section'?'返回剖面':'返回分解圖'
  $('#guide').textContent=offline?'目前顯示模型截圖，3D 操作需要 WebGL 2':
-  !inspecting&&mode!=='whole'?'點選零件看特寫':matchMedia('(pointer:coarse)').matches?'單指旋轉　雙指縮放':
+  isFan&&active===4?'點選按鍵試轉　0 鍵停止':
+  isFan&&mode==='run'?'慢速運轉示意':
+  !inspecting&&inspectingParts?'點選零件看特寫':matchMedia('(pointer:coarse)').matches?'單指旋轉　雙指縮放':
   zoom>1.12?'拖曳旋轉　右鍵平移':'拖曳旋轉　滾輪縮放'
  $('#percent').textContent=Math.round(zoom*100)+'%'
  $('#out').disabled=zoom<=.65
@@ -61,6 +96,7 @@ function refresh(){
 }
 function fallback(){
  offline=true;setSpin(false);tween=null;focus=restore=null
+ if(mode==='run'){mode='whole';active=0}
  main.classList.add('static')
  $('#hint svg').style.display='none'
  refresh()
@@ -96,6 +132,7 @@ function changeMode(next,style='quarter'){
  if(focus)restore.leaving=true
  if(next==='section')sectionStyle=style
  mode=next;active=mode==='whole'?0:-1
+ drive?.sync(mode,offline)
  const section=mode==='section'
  control.querySelector('label').textContent=section?'剖面深度':'展開程度'
  range.value=section?Math.round(50-depth/(depth<0?2.25:3.12)):Math.round(spread*100)
@@ -119,7 +156,7 @@ range.oninput=()=>{
  const ratio=Number(range.value)/100
  if(mode==='explode'){
   spread=pose[8]=ratio
-  pose[3]=124+161*spread
+  pose[3]=isFan?236-55*spread:124+161*spread
  }else depth=pose[9]=(.5-ratio)*(ratio>.5?225:312)
  control.querySelector('output').value=range.value+'%'
  queue()
@@ -137,7 +174,10 @@ function inspect(part){
  $('#counter').textContent=part.number+' / '+parts.length
  $('h2').textContent=part.name
  $('#description').textContent=part.description
- $('#source').href=part.href;$('#source span').textContent=part.link
+ $('#source').hidden=!part.href
+ if(part.href){
+  $('#source').href=part.href;$('#source span').textContent=part.link
+ }
  transition(partPose(),550)
 }
 function back(){
@@ -166,11 +206,13 @@ function draw(time){
   interpolate(tween.ms?clamp((time-tween.start)/tween.ms,0,1):1)
   refresh()
  }
- if(spinning&&!tween)pose[0]-=Math.min(50,time-last)*.016
+ const elapsed=Math.max(0,Math.min(50,time-(last??time)))
+ if(spinning&&!tween)pose[0]-=elapsed*.016
+ const moving=mode==='run'&&model.animate(elapsed/1000,drive.state)
  last=time
  const [az,el,zoom,y,z,px,py,x,s,cut,f]=pose
  const a=az*Math.PI/180,b=el*Math.PI/180
- const distance=mix(1560+1120*(1-T.MathUtils.smoothstep(el,4,14)),5400,s)
+ const distance=isFan?mix(1900,3900,s):mix(1560+1120*(1-T.MathUtils.smoothstep(el,4,14)),5400,s)
  yaw.set(Math.cos(a),Math.sin(a))
  camera.position.set(x+distance*Math.cos(b)*Math.sin(a),y+distance*Math.sin(b),z+distance*Math.cos(b)*Math.cos(a))
  camera.lookAt(x,y,z)
@@ -182,7 +224,10 @@ function draw(time){
  base=mix(whole,exploded,s)
  shift=short?0:phone?(mode==='whole'?4:33):0
  centerX=W/2
- if(mode==='section')base=Math.max(base,(phone?502:685)/W)
+ if(isFan){
+  const fit=fanFraming(W,H,phone,short,mode,pose)
+  base=fit.base;shift=fit.shift
+ }else if(mode==='section')base=Math.max(base,(phone?502:685)/W)
  if(focus){
   const dim=focus.size
   const span=Math.max(dim.x,dim.z,dim.y, .76*dim.length())
@@ -196,23 +241,23 @@ function draw(time){
  camera.fov=2*Math.atan(H*base/(2*distance*zoom))*180/Math.PI
  camera.setViewOffset(W,H,W/2-centerX-px,-py-shift+mid*9/whole*(1-f)*(1-s),W,H)
  camera.updateProjectionMatrix()
- model.update(s,cut,focus,f,hover,sectionStyle==='quarter')
+ model.update(s,cut,focus,f,hover,sectionStyle==='quarter',drive?.state)
  renderer.render(scene,camera)
  drawLabels()
- if(spinning||tween)queue()
+ if(spinning||tween||moving)queue()
 }
 function resize(){
  W=canvas.clientWidth;H=canvas.clientHeight
  if(!W||!H||offline)return
  phone=matchMedia('(max-width:980px) and (orientation:portrait), (max-width:730px) and (min-height:611px)').matches
  short=H<=610&&W>H
- renderer.setPixelRatio(Math.max(1,Math.min(2,window.devicePixelRatio*1.22,Math.sqrt(3650000/W/H))))
+ renderer.setPixelRatio(Math.max(1,Math.min(2,window.devicePixelRatio*(isFan?1.72:1.22),Math.sqrt(3650000/W/H))))
  renderer.setSize(W,H,false)
  queue()
 }
 
 // Label anchors follow the camera. Keep each column ordered and on screen.
-const cutAnchors={
+const cutAnchors=isFan?fanAnchors:{
  knob:[-11,253,0],lid:[90,227,0],smallLid:[-60,194,0],bowl:[108,136,0],
  tray:[-82,68,0],basin:[-119,112,0],body:[123,82,0],heat:[64,50,0],thermostat:[-17,27,0]
 }
@@ -231,16 +276,16 @@ for(const part of parts){
 function drawLabels(){
  const section=mode==='section'
  const quarter=section&&sectionStyle==='quarter'
- const azimuth=quarter?pose[0]-42:pose[0]
- annotations.hidden=!!(mode==='whole'||focus||tween||spinning||pose[2]>1.14||
+ const azimuth=isFan?pose[0]-home()[0]:quarter?pose[0]-42:pose[0]
+ annotations.hidden=!!(mode==='whole'||mode==='run'||focus||tween||spinning||pose[2]>1.14||
   short||(!section&&pose[8]<.8)||Math.abs(pose[1])>35||Math.cos(azimuth*Math.PI/180)<.77||
-  (section&&Math.abs(pose[9])>5))
+  (section&&(isFan?!quarter:Math.abs(pose[9])>5))||(isFan&&(phone||W<1020)))
  if(annotations.hidden)return
- const top=phone?(H<741?182:205):108, bottom=H-(phone?126:95)
+ const top=isFan?Math.max(222,H*.24):phone?(H<741?182:205):108, bottom=H-(phone?126:95)
  const gap=phone?30:36
  const width=section?182:177
  const margin=phone?(section?48:82):135
- const offset=Math.min(W*.5-margin,Math.max(phone?93:W*.172,width/base*pose[2],section?0:306/base))
+ const offset=isFan?Math.min(W/2-146,(section?199:535)/base):Math.min(W*.5-margin,Math.max(phone?93:W*.172,width/base*pose[2],section?0:306/base))
  const columns=[[],[]]
  for(const p of parts){
   const {id,button,leader}=p
@@ -248,15 +293,18 @@ function drawLabels(){
    !(section?['bowl','basin','smallLid','heat']:['lid','bowl','tray','basin','body','heat','thermostat','base']).includes(id))
   button.hidden=skip;leader.style.display=skip?'none':''
   if(skip)continue
-  const point=section?v3.fromArray(cutAnchors[id]):v3.copy(p.anchor3).add(p.group.position)
-  const left=point.x<0
-  if(quarter && id!=='thermostat'){
+  const point=section?v3.fromArray(cutAnchors[id]):v3.copy(p.anchor3)
+  if(isFan)p.group.localToWorld(point)
+  else if(!section)point.add(p.group.position)
+  let left=point.x<0
+  if(!isFan && quarter && id!=='thermostat'){
    const radius=Math.abs(point.x)
    const angle=left?quarterStart:quarterEnd
    point.x=radius*Math.sin(angle)
    point.z=radius*Math.cos(angle)
   }
   point.project(camera)
+  if(isFan)left=point.x<0
   const x=(point.x+1)*W*.5,y=(1-point.y)*H*.5
   columns[left?0:1].push({p,x,y})
  }
@@ -278,15 +326,24 @@ function drawLabels(){
   }
  })
 }
-function hit(x,y){
+function pick(x,y){
  if(offline||focus||tween)return null
  ray.setFromCamera({x:2*x/W-1,y:1-2*y/H},camera)
  for(const {object,point} of ray.intersectObject(model.root)){
   const part=object.userData.part
   if(!object.visible||!part?.group.visible)continue
-  if(object.isMesh && !cutContains(point,part.group,object.material.uniforms))return part
+  if(!object.isMesh)continue
+  const uniforms=object.material.uniforms
+  if(isFan){
+   const plane=uniforms.plane.value
+   if(point.x*plane.x+point.z*plane.z+plane.w>.001)continue
+  }else if(cutContains(point,part.group,uniforms))continue
+  return object
  }
  return null
+}
+function hit(x,y){
+ return pick(x,y)?.userData.part
 }
 function highlight(part){
  if(hover!==part){hover=part;queue()}
@@ -310,9 +367,10 @@ function zoomBy(factor,x=centerX,y=H/2+shift){
  const zm=clamp(pose[2]*factor,.65,5.5),k=zm/pose[2]
  pose[5]=pose[5]*k+(x-centerX)*(1-k)
  pose[6]=pose[6]*k+(y-H/2-shift)*(1-k)
- if(mode==='whole'&&zm<pose[2]&&pose[4]>0){
+ if(mode==='whole'&&zm<pose[2]&&pose[4]>views[0][4]){
   const blend=Math.max(0,(zm-1)/Math.max(.01,pose[2]-1))
-  pose[4]*=blend;pose[3]=125+(pose[3]-125)*blend
+  pose[4]=mix(views[0][4],pose[4],blend)
+  pose[3]=mix(isFan?views[0][3]:125,pose[3],blend)
  }
  pose[2]=zm
  limitPan();refresh()
@@ -342,7 +400,7 @@ canvas.onpointerdown=e=>{
 }
 canvas.onpointermove=e=>{
  if(!pointers.has(e.pointerId)){
-  if(e.pointerType==='mouse')highlight(mode==='whole'?null:hit(e.clientX,e.clientY))
+  if(e.pointerType==='mouse')highlight(mode==='whole'||mode==='run'?null:hit(e.clientX,e.clientY))
   return
  }
  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<5)return
@@ -360,7 +418,13 @@ canvas.onpointermove=e=>{
 }
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
- if(e.type==="pointerup"&&tap&&mode!=='whole')inspect(hit(e.clientX,e.clientY))
+ if(e.type==='pointerup'&&tap){
+  if(mode==='section'||mode==='explode')inspect(hit(e.clientX,e.clientY))
+  else if(drive){
+   const mesh=pick(e.clientX,e.clientY)
+   if(mesh)drive.press(mesh)
+  }
+ }
  tap=null
  pointers.delete(e.pointerId);if(!pointers.size)delete canvas.dataset.held
 }
@@ -371,7 +435,7 @@ canvas.ondblclick=e=>{if(mode!=="whole")return;if(pose[2]>1.2)select(0);else zoo
 $('#in').onclick=()=>zoomBy(1.22)
 $('#out').onclick=()=>zoomBy(1/1.22)
 $('#reset').onclick=reset
-$('#percent').onclick=()=>{if(mode==="whole"&&pose[4])select(0);else zoomBy(1/pose[2])}
+$('#percent').onclick=()=>{if(mode==="whole"&&pose[4]>views[0][4])select(0);else zoomBy(1/pose[2])}
 spin.onclick=()=>setSpin(!spinning)
 if(!document.fullscreenEnabled)$('#full').hidden=true
 $('#full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else main.requestFullscreen()}
@@ -391,7 +455,7 @@ try{
  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
  renderer.setClearColor(0xf4f4f2)
  scene=new T.Scene();camera=new T.PerspectiveCamera(16,1,10,6000)
- model=cooker(scene,yaw)
+ model=isFan?fan(scene,yaw):cooker(scene,yaw)
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()})
  canvas.addEventListener('webglcontextrestored',()=>location.reload())
  window.addEventListener('resize',resize)
@@ -404,6 +468,7 @@ function openLinkedView(){
   if(mode==='section'&&!focus)setSectionStyle(style)
   else changeMode('section',style)
  }else if(hash==='#explode')changeMode('explode')
+ else if(isFan&&hash==='#run'&&!offline)changeMode('run')
 }
 window.addEventListener('hashchange',openLinkedView)
 openLinkedView()

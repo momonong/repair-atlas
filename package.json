@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "build": "node build.cjs",
-    "test": "npm run build && node verify.cjs",
+    "test": "npm run build && node verify.cjs && node verify-fan.cjs",
+    "stills:fan": "npm run build && node render.cjs fan && npm run build",
     "stills": "npm run build && node render.cjs && npm run build"
   },
   "dependencies": { "three": "0.180.0" },

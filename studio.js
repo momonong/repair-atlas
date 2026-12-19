@@ -49,15 +49,7 @@ void main(){
 
 // Analytic studio lighting. Large diffusion panels and black flags are reflected
 // by the actual normal and view ray. World units are millimetres.
-const frag=`
-uniform vec2 facing;
-uniform int part;
-uniform vec3 displacement;
-uniform vec4 quarterPlanes;
-uniform float cut, separated, visibility, highlight;
-uniform sampler2D ink;
-varying vec3 world,N;
-float sat(float x){return clamp(x,0.,1.);}
+export const studioLighting=`float sat(float x){return clamp(x,0.,1.);}
 float sq(float v){return v*v;}
 float g(float v){return exp(-v*v);}
 float hash(vec2 p){
@@ -104,7 +96,17 @@ vec3 studio(vec3 r,float blur){
  return vec3(grey)*mix(vec3(1.02,1.,.964),vec3(.965,.987,1.04),smoothstep(-.6,.85,h)*.88)
    +vec3(.027,.03,.04)*sat(1.-grey*2.);
 }
-float onPrint(float x,float y){
+`
+
+const frag=`
+uniform vec2 facing;
+uniform int part;
+uniform vec3 displacement;
+uniform vec4 quarterPlanes;
+uniform float cut, separated, visibility, highlight;
+uniform sampler2D ink;
+varying vec3 world,N;
+${studioLighting}float onPrint(float x,float y){
  vec2 uv=vec2(x/85.3333+.5,y/128.);
  return texture2D(ink,uv).a*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
 }

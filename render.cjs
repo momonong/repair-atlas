@@ -1,8 +1,9 @@
 // Refresh the eight offline fallback images from the real scene.
-const {launch}=require('./preview.cjs')
+const {launch,fanUrl}=require('./preview.cjs')
+const isFan=process.argv[2]==='fan'
 const fs=require('node:fs')
 ;(async()=>{
- const {p,browser}=await launch()
+ const {p,browser}=await launch(false,isFan?fanUrl:undefined)
  await p.setViewportSize({width:1260,height:1110})
  if(await p.locator('main.static').count())throw Error('WebGL 2 required to render stills')
  await p.addStyleTag({content:'main > :not(canvas){visibility:hidden!important}'})
@@ -27,7 +28,7 @@ const fs=require('node:fs')
   if(data.length<6000||all.includes(data))throw Error('Invalid WebGL still '+i)
   all.push(data)
  }
- fs.writeFileSync('stills.json',JSON.stringify(all)+'\n')
+ fs.writeFileSync(isFan?'fan-stills.json':'stills.json',JSON.stringify(all)+'\n')
  console.log('Eight fallback views', all.map(s=>s.length))
  await browser.close()
 })().catch(e=>{console.error(e);process.exit(1)})

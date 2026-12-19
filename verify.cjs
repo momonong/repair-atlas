@@ -131,28 +131,40 @@ const {createHash}=require('crypto')
  const pressed=name=>p.getAttribute('[data-section="'+name+'"]','aria-pressed')
  assert.equal(await pressed('quarter'),'true')
  assert.equal(await p.isVisible('#range'),false)
- const quarter=await diff()
+ // Chrome can repaint antialiased SVG leaders after the first WebGL frame.
+ // Require pixel-identical settled images before comparing the two cuts.
+ async function sectionShot(){
+  await frame()
+  let previous=await diff()
+  for(let i=0;i<3;i++){
+   const current=await diff()
+   if(current===previous)return current
+   previous=current
+  }
+  throw Error('Section did not settle')
+ }
+ const quarter=await sectionShot()
  await p.selectOption('#index','right')
  assert.equal(await p.innerText('h2'),'右耳把')
  await p.click('#back')
- assert.equal(await diff(),quarter)
+ assert.equal(await sectionShot(),quarter)
  await style('front')
  assert.equal(await pressed('front'),'true')
  assert(await p.isVisible('#range'))
- const half=await diff()
+ const half=await sectionShot()
  assert.notEqual(quarter,half)
  await style('quarter')
- assert.equal(await diff(),quarter)
+ assert.equal(await sectionShot(),quarter)
  await style('front')
  const cuts=new Set([half])
- for(const n of [0,21,74,100]){await slide(n);cuts.add(await diff())}
+ for(const n of [0,21,74,100]){await slide(n);cuts.add(await sectionShot())}
  assert.equal(cuts.size,5)
  await slide(50)
- assert.equal(await diff(),half)
+ assert.equal(await sectionShot(),half)
  await p.selectOption('#index','heat')
  assert.equal(await p.innerText('h2'),'加熱組')
  await p.click('#back')
- assert.equal(await diff(),half)
+ assert.equal(await sectionShot(),half)
  await p.emulateMedia({reducedMotion:'no-preference'})
  await mode('explode')
  await p.waitForSelector('.callout',{state:'visible',timeout:7000})
