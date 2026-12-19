@@ -198,7 +198,10 @@ function build(g,m,root){
   elapsed=on&&!state.fault?elapsed+dt:0
   if(elapsed>=6.5)state.trip()
   heat=T.MathUtils.damp(heat,on?1:0,on?1.4:2,dt)
-  gap=T.MathUtils.damp(gap,state.fault?1:0,9,dt)
+  const targetGap=state.fault?1:0
+  gap=T.MathUtils.damp(gap,targetGap,9,dt)
+  // Land on the mechanical stop instead of drifting by subpixel amounts.
+  if(Math.abs(gap-targetGap)<.001)gap=targetGap
   press=T.MathUtils.damp(press,on?1:0,15,dt)
   if(!on&&heat<.002)heat=gap=press=0
   return on||heat>0
