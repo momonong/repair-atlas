@@ -23,14 +23,14 @@ uniform vec2 facing;
 uniform vec3 tint;
 uniform float opacity,highlight,separation,heat;
 uniform vec4 plane;
-uniform vec2 cutEdge;
+uniform vec2 cutEdge,cutAxis;
 uniform sampler2D artwork;
 uniform int finish;
 ${studioLighting}
 void main(){
  // A zero edge gives a flat cut. A pair of mirrored edges opens the
  // fan housing around its horizontal shaft, including during oscillation.
- if(dot(vec4(world,1.),plane)>abs(world.y*cutEdge.x-cutEdge.y)+.001)discard;
+ if(dot(vec4(world,1.),plane)>abs(dot(world.xy,cutAxis)*cutEdge.x-cutEdge.y)+.001)discard;
  vec3 N=normalize(normalW)*(gl_FrontFacing?1.:-1.);
  vec3 n=turn(N),v=turn(normalize(cameraPosition-world));
  vec3 r=reflect(-v,n);
@@ -72,6 +72,11 @@ void main(){
   col+=.16*g((edge-.014)/.009);
   col=mix(col,vec3(.012,.16,.19)+.36*env,(1.-thin)*.75);
   a*=.49+.21*sat(1.-tex.y)+.24*fres;
+ }else if(finish==16){
+  // Polished transparent walls with a darker silhouette and long softbox reflections.
+  float strip=g((r.x-.76)/.12)+.68*g((r.x+.67)/.22);
+  col=mix(tint,env,.38)+.24*strip-.23*fres;
+  a*=.17+.45*strip+.62*fres;
  }else if(finish==4){
   // Enamel transfer on a flat badge or fascia.
   vec4 print=texture2D(artwork,tex);
@@ -131,7 +136,7 @@ export function finishes(facing){
    uniforms:{
     facing:{value:facing},tint:{value:tint},finish:{value:finish},
     artwork:{value:map},opacity:{value:1},highlight:{value:0},
-    heat:{value:0},separation:{value:0},plane:{value:new T.Vector4(0,0,0,0)},cutEdge:{value:new T.Vector2()}
+    heat:{value:0},separation:{value:0},plane:{value:new T.Vector4(0,0,0,0)},cutEdge:{value:new T.Vector2()},cutAxis:{value:new T.Vector2(0,1)}
    }
   })
   return surface

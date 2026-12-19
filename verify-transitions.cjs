@@ -54,15 +54,15 @@ async function check(p,model,width,height){
    move('explode',880)
    move('section',880)
    if(last!==cut)throw Error('Disassembled parts did not rejoin at the cutaway')
-   if(model==='cooker'||model==='fan'){
+   if(model!=='dryer'){
     move('front',480)
     move('run',880)
     move('whole',880)
     if(last!==home)throw Error(model+' did not reset after operation')
-    if(model==='fan'){
+    if(['fan','blender','kettle'].includes(model)){
      move('run',880)
      move('whole',880)
-     if(last!==home)throw Error('The moving fan cutaway did not close on return to the exterior')
+     if(last!==home)throw Error(model+' running cutaway did not close on return to the exterior')
     }
    }
   }finally{
@@ -80,5 +80,7 @@ async function check(p,model,width,height){
   await check(p,'fan',960,680)
   await check(p,'fan',390,844)
   await check(p,'dryer',360,740)
+  await check(p,'kettle',390,844)
+  await check(p,'blender',390,844)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

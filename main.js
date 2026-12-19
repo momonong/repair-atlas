@@ -6,6 +6,8 @@ import {dryer,dryerParts} from './dryer.js'
 import {dryerViews,dryerAnchors,dryerHome,dryerFraming} from './dryer-controls.js'
 import {fan,fanViews,fanParts} from './fan.js'
 import {fanHome,fanFraming,fanAnchors} from './fan-controls.js'
+import {kettle} from './kettle.js'
+import {blender} from './blender.js'
 import {runControls} from './run-controls.js'
 
 const $=q=>document.querySelector(q)
@@ -17,18 +19,22 @@ const selection=models.value
 const isDryer=selection==='dryer'
 const isFan=selection==='fan'
 const isCooker=selection==='cooker'
-const framing=isDryer?dryerFraming:fanFraming
-const defaultPose=isDryer?dryerHome:fanHome
-const parts=isDryer?dryerParts:isFan?fanParts:cookerParts
+const appliance={
+ cooker:{create:cooker,parts:cookerParts,specs:['TAC-10L-DG','翠綠','10 人份']},
+ fan:{create:fan,parts:fanParts,views:fanViews,framing:fanFraming,home:fanHome,anchors:fanAnchors,specs:['ATLAS 12','湖水藍','三段風速']},
+ dryer:{create:dryer,parts:dryerParts,views:dryerViews,framing:dryerFraming,home:dryerHome,anchors:dryerAnchors,specs:['ATLAS AIR 1200','蜜柑橘','冷熱風']},
+ kettle,blender
+}[selection]
+const {framing,home:defaultPose,parts,specs:[number,color,size]}=appliance
+const art=__ARTWORK__[selection]
 const title=models.selectedOptions[0].text
-const [number,color,size]=isDryer?['ATLAS AIR 1200','蜜柑橘','冷熱風']:isFan?['ATLAS 12','湖水藍','三段風速']:['TAC-10L-DG','翠綠','10 人份']
 document.title=title+' · Repair Atlas 維修圖鑑'
 $('#appliance').textContent=title
 $('#specs').innerHTML=number+'<span>·</span>'+color+'<span>·</span><b class="capacity" style="font-weight:400">'+size+'</b>'
 main.setAttribute('aria-label','Repair Atlas '+title+'立體圖鑑')
 canvas.setAttribute('aria-label',title+canvas.getAttribute('aria-label'))
 $('#still').alt=title+'模型的靜態視圖'
-if(!isCooker)$('link[rel=icon]').href=isDryer?__DRYER_ICON__:__FAN_ICON__
+if(!isCooker)$('link[rel=icon]').href=art.icon
 models.onchange=()=>{
  const next=new URL(location.href)
  if(models.value===main.dataset.default)next.searchParams.delete('model')
@@ -40,7 +46,7 @@ models.onchange=()=>{
 }
 $('.tools').prepend($('#spinButton').content.cloneNode(true))
 const spin=$('#spin')
-const views=isDryer?dryerViews:isFan?fanViews:[
+const views=appliance.views??[
  ['立體',-23,14,1,119,0,'M12 2 21 7v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10'],
  ['正面',0,4,1,130,0,'M4 9h16l-1.5 10H5.5ZM4 7l2-3h12l2 3M10 15h4v4h-4ZM2 9h20'],
  ['側面',-90,9,1,124,0,'M5 8h14l-1 11H6ZM6 6l1-2h10l1 2M9 9h6v3H9z'],
@@ -58,7 +64,7 @@ const drive=runControls(selection,{
 })
 const modeButtons=[...document.querySelectorAll('[data-mode]')]
 const index=$('#index'),range=$('#range'),catalog=$('#catalog'),detail=$('#detail')
-const annotations=$('#annotations'),control=$('#control'),stills=isDryer?__DRYER_STILLS__:isFan?__FAN_STILLS__:__STILLS__
+const annotations=$('#annotations'),control=$('#control'),stills=art?.stills??__STILLS__
 const yaw=new T.Vector2(1,0),reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const ray=new T.Raycaster(),v3=new T.Vector3()
 let renderer,camera,scene,model,W,H,base=1,shift=0,centerX=0,phone,short
@@ -94,6 +100,8 @@ function refresh(){
  detail.hidden=$('#back').hidden=!inspecting
  $('#back').lastChild.textContent=mode==='section'?'返回剖面':'返回分解圖'
  $('#guide').textContent=offline?'目前顯示模型截圖，3D 操作需要 WebGL 2':
+  appliance.panel&&active===4?appliance.panel:
+  appliance.guide&&mode==='run'?appliance.guide:
   isDryer&&active===4?'點選滑鍵或雪花鍵試吹':
   isFan&&active===4?'點選按鍵試轉　0 鍵停止':
   isCooker&&active===4?'點選按把試煮':
@@ -150,7 +158,7 @@ function finish(){
 function select(i,instant=false){
  active=i
  if(offline){refresh();return}
- transition([...views[i].slice(1,6),0,0,0,0,200,0],instant?0:500)
+ transition([...views[i].slice(1,6),0,0,views[i][7]??0,0,200,0],instant?0:500)
 }
 function changeMode(next,style='quarter'){
  if(next===mode&&!focus){if(!offline)reset();return}
@@ -293,7 +301,7 @@ function resize(){
 }
 
 // Label anchors follow the camera. Keep each column ordered and on screen.
-const cutAnchors=isDryer?dryerAnchors:isFan?fanAnchors:{
+const cutAnchors=appliance.anchors??{
  knob:[-11,253,0],lid:[90,227,0],smallLid:[-60,194,0],bowl:[108,136,0],
  tray:[-82,68,0],basin:[-119,112,0],body:[123,82,0],heat:[64,50,0],thermostat:[-17,27,0]
 }
@@ -321,7 +329,7 @@ function drawLabels(){
  const gap=phone?30:36
  const width=section?182:177
  const margin=phone?(section?48:82):135
- const reach=isDryer?(section?154:346):(section?199:535)
+ const reach=appliance.reach??(isDryer?(section?154:346):(section?199:535))
  const offset=!isCooker?Math.min(W/2-146,reach/base):Math.min(W*.5-margin,Math.max(phone?93:W*.172,width/base*pose[2],section?0:306/base))
  const columns=[[],[]]
  for(const p of parts){
@@ -407,6 +415,7 @@ function zoomBy(factor,x=centerX,y=H/2+shift){
  if(mode==='whole'&&zm<pose[2]&&pose[4]>views[0][4]){
   const blend=Math.max(0,(zm-1)/Math.max(.01,pose[2]-1))
   pose[4]=mix(views[0][4],pose[4],blend)
+  pose[7]*=blend
   pose[3]=mix(!isCooker?views[0][3]:125,pose[3],blend)
  }
  pose[2]=zm
@@ -492,7 +501,7 @@ try{
  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
  renderer.setClearColor(0xf4f4f2)
  scene=new T.Scene();camera=new T.PerspectiveCamera(16,1,10,6000)
- model=isDryer?dryer(scene,yaw):isFan?fan(scene,yaw):cooker(scene,yaw)
+ model=appliance.create(scene,yaw)
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()})
  canvas.addEventListener('webglcontextrestored',()=>location.reload())
  window.addEventListener('resize',resize)

@@ -17,6 +17,16 @@ const examples={
   label:'吹風模式',keys:['停','冷風','熱風'],start:2,zoom:'放大風道',
   symptom:'有風不熱',cause:'溫控接點斷開，電熱線不發熱',
   normal:s=>s.speed===2?'葉輪送風，電熱線加熱':'葉輪送風，電熱線關閉'
+ },
+ kettle:{
+  label:'煮水開關',keys:['停','煮水'],start:1,zoom:'看壺蓋',section:'加熱特寫',
+  symptom:'水滾不停',cause:'壺蓋漏氣，蒸氣不足以觸發斷電',
+  normal:()=> '水沸騰後，蒸氣沿導管到達溫控開關'
+ },
+ blender:{
+  label:'攪拌速度',keys:['停','低速','高速'],start:1,zoom:'看接頭',section:'傳動特寫',
+  symptom:'刀片不轉',cause:'接頭磨損，馬達空轉帶不動刀片',
+  normal:()=> '上下接頭咬合，馬達帶動刀片旋轉'
  }
 }
 
@@ -25,8 +35,8 @@ export function runControls(model,{start,resetView,queue}){
  const run=$('[data-mode=run]'),controls=$('#drive'),keys=$('#speeds')
  const swing=$('#swing'),fault=$('#fault'),detail=$('#driveView'),status=$('#airStatus')
  const state={speed:example.start,swing:fan,fault:false,close:false,running:false}
- if(fan||dryer){
-  $('[data-section=quarter]').textContent=fan?'馬達特寫':'風道特寫'
+ if(fan||dryer||example.section){
+  $('[data-section=quarter]').textContent=example.section||(fan?'馬達特寫':'風道特寫')
   $('[data-section=front]').textContent='整機剖面'
  }
  keys.setAttribute('aria-label',example.label)
@@ -47,14 +57,20 @@ export function runControls(model,{start,resetView,queue}){
   fault.title=state.fault?'恢復正常運作':'故障示例 · '+example.symptom
   detail.setAttribute('aria-pressed',state.close)
   detail.textContent=state.close?(dryer?'看全貌':'看整機'):example.zoom
-  const heating=!fan&&state.speed===example.start
+  const heating=!fan&&model!=='blender'&&state.speed===example.start
   status.dataset.status=state.fault?'fault':!state.speed?'off':heating?'hot':'cold'
-  status.textContent=state.fault?'故障示例 · '+example.cause:!state.speed?'停機':example.normal(state)
+  status.textContent=state.fault?'故障示例 · '+example.cause:state.tripped?'水已煮沸，溫控開關跳開斷電':!state.speed?'停機':example.normal(state)
   queue()
  }
  function select(speed){
+  state.tripped=false
   state.fault=false
   state.speed=speed
+  update()
+ }
+ if(model==='kettle')state.trip=()=>{
+  state.tripped=true
+  state.speed=0
   update()
  }
  swing.onclick=()=>{
@@ -63,7 +79,8 @@ export function runControls(model,{start,resetView,queue}){
  }
  fault.onclick=()=>{
   if(fan)state.swing=true
-  if(!fan||!state.speed)state.speed=example.start
+  if((!fan&&model!=='blender')||!state.speed)state.speed=example.start
+  state.tripped=false
   state.fault=!state.fault
   update()
  }

@@ -2,6 +2,8 @@
 
 從[大同電鍋](https://repair-atlas.momonong.me/)、[機械式桌扇](https://repair-atlas.momonong.me/?model=fan)或[手持吹風機](https://repair-atlas.momonong.me/?model=dryer)進入，點左上角的機種名稱即可切換。每次切換會回到新模型的外觀。
 
+本機版另有[快煮壺與果汁機](docs/countertop.md)。建置後可直接開啟 `dist/kettle.html` 或 `dist/blender.html`，也可以在同一頁用「換機種」切換。
+
 新增家電請依照[家電剖面與拆解設計標準](docs/appliance-design.md)。文件包含剖切與零件分組原則、動畫切換表、桌扇逐格範例，以及可複用的設計與驗收清單。
 
 ## 比較正常運作與故障
@@ -13,6 +15,8 @@
 | 大同電鍋 | 燈亮不熱 | 看電熱管 | 煮飯燈仍亮，管內電熱絲斷開，發熱和蒸氣示意逐漸消失。 |
 | 機械式桌扇 | 有風不擺 | 看傳動 | 擺頭鈕仍按下，連桿從曲柄脫開。扇葉與曲柄繼續轉，機頭停在原方向。 |
 | 手持吹風機 | 有風不熱 | 放大風道 | 熱風檔仍開著，溫控接點斷開。電熱線逐漸冷卻，葉輪仍在送風。 |
+| 快煮壺 | 水滾不停 | 看壺蓋 | 壺蓋掀起一道縫，蒸氣從縫隙逸出，底部電熱管持續加熱。 |
+| 果汁機 | 刀片不轉 | 看接頭 | 下接頭的凸齒磨損，馬達繼續轉，刀片停住。 |
 
 每個示例只呈現一種可能原因。動作、顏色、轉速與斷點經過簡化，僅供觀察原理，無法據此判定實機故障或拆修。
 
@@ -58,11 +62,11 @@ npm run build
 npm test
 ```
 
-網站入口為 `dist/index.html`，預設顯示電鍋。`?model=fan` 直接開啟桌扇，`?model=dryer` 直接開啟吹風機。三台都可加上 `#run` 進入正常運作，再按症狀名稱查看故障示例。所有執行期資源和 Three.js 授權均已內嵌，旋轉、切面和選取都由瀏覽器即時運算。只有使用者點選參考連結才會開啟外站。
+網站入口為 `dist/index.html`，預設顯示電鍋。`?model=fan` 直接開啟桌扇，`?model=dryer` 開啟吹風機，`?model=kettle` 開啟快煮壺，`?model=blender` 開啟果汁機。五台都可加上 `#run` 進入正常運作，再按症狀名稱查看故障示例。所有執行期資源和 Three.js 授權均已內嵌，旋轉、切面和選取都由瀏覽器即時運算。只有使用者點選參考連結才會開啟外站。
 
-測試預設使用 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指定 Chrome 或 Chromium 路徑。測試涵蓋離線啟動、五個外觀視角、分解與組回、剖面、射線點選、零件導覽、旋轉縮放、全螢幕、六種視窗、模擬觸控與停用 WebGL 的備援。故障測試會比較實際畫布，檢查指示燈與電熱絲、扇葉與擺頭、葉輪與電熱線在故障和恢復前後的變化。
+測試預設使用 `/usr/bin/google-chrome`，可用環境變數 `CHROME` 指定 Chrome 或 Chromium 路徑。測試涵蓋離線啟動、五個外觀視角、分解與組回、剖面、射線點選、零件導覽、旋轉縮放、全螢幕、六種視窗、模擬觸控與停用 WebGL 的備援。故障測試會比較實際畫布，檢查指示燈與電熱絲、扇葉與擺頭、葉輪與電熱線、壺蓋與水泡、馬達與刀片在故障和恢復前後的變化。
 
-修改靜態視圖的模型後，電鍋用 `npm run stills` 更新 `stills.json`，桌扇用 `npm run stills:fan` 更新 `fan-stills.json`，吹風機用 `npm run stills:dryer` 更新 `dryer-stills.json`，再執行測試。
+修改靜態視圖的模型後，電鍋用 `npm run stills` 更新 `stills.json`，桌扇用 `npm run stills:fan` 更新 `fan-stills.json`，吹風機用 `npm run stills:dryer` 更新 `dryer-stills.json`。快煮壺與果汁機分別用 `npm run stills:kettle` 和 `npm run stills:blender`，最後再執行測試。
 
 ## 電鍋模型與資料範圍
 
