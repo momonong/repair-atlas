@@ -129,23 +129,26 @@ export function gearbox(parent,m){
  // The rod drives an eccentric pin about the vertical neck axis. Solve
  // the triangle at every phase so both ends stay pinned as the head turns.
  const pivotZ=-48,arm=21,length=60
- function linkage(phase){
+ function linkage(phase,drop){
   const x=10*Math.cos(phase),z=-104-10*Math.sin(phase)
   const distance=Math.hypot(x,z-pivotZ)
   const theta=Math.acos(T.MathUtils.clamp((distance**2+arm**2-length**2)/(2*distance*arm),-1,1))
   const angle=Math.atan2(x,z-pivotZ)-theta
   const ax=arm*Math.sin(angle),az=pivotZ+arm*Math.cos(angle)
   anchor.position.set(ax,0,az)
-  link.position.set((x+ax)/2,-48,(z+az)/2)
-  link.rotation.y=Math.atan2(ax-x,az-z)
-  crank.rotation.y=phase
+  // With the crank pin disconnected the other end stays anchored. Rotate
+  // the free end down around that anchor, preserving the length of the rod.
+  const pitch=-.24*drop,half=Math.cos(pitch)/2
+  link.position.set(ax+(x-ax)*half,-48+length*Math.sin(pitch)/2,az+(z-az)*half)
+  link.rotation.set(pitch,Math.atan2(ax-x,az-z),0,'YXZ')
   return angle
  }
- const straight=linkage(0)
- return (rotation,phase)=>{
+ const straight=linkage(0,0)
+ return (rotation,phase,crankPhase=phase,drop=0)=>{
   driven.rotation.y=pinion.rotation.y=-rotation*3/24
   output.rotation.y=rotation*3/54+.06
-  const heading=straight-linkage(phase)
+  crank.rotation.y=crankPhase
+  const heading=straight-linkage(phase,drop)
   return Math.atan2(Math.sin(heading),Math.cos(heading))
  }
 }

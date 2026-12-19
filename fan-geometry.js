@@ -39,13 +39,16 @@ export function turned(parent,material,profile,cutMaterial,segments=96){
  const shell=add(parent,new T.LatheGeometry(shape,segments),material)
  shell.rotation.x=Math.PI/2
  if(cutMaterial){
-  const halves=[-1,1].map(sign=>new T.Shape(profile.map(([r,z])=>new T.Vector2(sign*r,z))))
-  const face=new T.ShapeGeometry(halves)
-  face.rotateY(-Math.PI/2)
-  face.rotateX(Math.PI/2)
-  const cap=add(parent,face,cutMaterial)
-  cap.userData.sectionFace=true
-  cap.visible=false
+  // Each half can turn about the shaft to cap a widening sector.
+  for(const sign of [-1,1]){
+   const half=new T.Shape(profile.map(([r,z])=>new T.Vector2(sign*r,z)))
+   const face=new T.ShapeGeometry(half)
+   face.rotateY(-Math.PI/2)
+   face.rotateX(Math.PI/2)
+   const cap=add(parent,face,cutMaterial)
+   cap.userData.sectionFace=sign
+   cap.visible=false
+  }
  }
  return shell
 }

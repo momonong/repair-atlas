@@ -4,7 +4,11 @@
 #speeds button{height:34px;min-width:43px}
 #drive [aria-pressed=true]{background:var(--ink);color:white}
 #drive>button{background:white}
+#drive>button:hover{background:var(--soft)}
 #drive>button[aria-pressed=true]{background:#1c5059}
+#fault{color:#914124}
+#fault::before{content:'';width:15px;height:15px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9v4m0 3v.4' stroke='black' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center/contain no-repeat}
+#fault[aria-pressed=true]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 4v6h6M3 10a9 9 0 1 1 2 8' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")}
 [data-view=run].closeup #drive{background:var(--ground);outline:5px solid var(--ground)}
 #catalog small{max-width:195px}
 [data-view=section] #catalog,[data-view=section] #control{background:var(--ground);border-radius:8px;box-shadow:0 0 0 4px var(--ground)}
@@ -21,10 +25,16 @@
  #catalog small{max-width:none}
 }
 @media(max-width:760px),(max-height:610px){
- #modes svg,#drive svg{display:none}
+ #modes svg,#drive svg,#fault::before{display:none}
  #drive{gap:4px}
  #speeds button{padding:0 6px;min-width:31px}
  #drive>button{font-size:13px;padding:0 9px}
+}
+@media(max-width:380px){
+ #drive{gap:3px}
+ #speeds{padding:3px;gap:1px}
+ #speeds button{min-width:29px;padding:0 5px}
+ #drive>button{padding:0 5px}
 }
 @media(max-height:610px) and (orientation:landscape){
  #drive{grid-column:2;grid-row:1}
@@ -35,4 +45,15 @@
  header>div>p{display:none}
  h1{font-size:16px}
  .tools #full{display:none}
+}
+#airStatus{position:absolute;top:clamp(108px,15vh,162px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;white-space:nowrap;color:var(--sub);background:var(--ground);font-size:14px;border-radius:8px;padding:6px 9px;pointer-events:none}
+#airStatus:before{content:'';width:8px;height:8px;border-radius:50%;background:#177d9a}
+#airStatus[data-status=off]:before{background:#777974}
+#airStatus[data-status=hot]:before{background:#e16920}
+#airStatus[data-status=fault]:before,#drive #fault[aria-pressed=true]{background:#9d411f}
+@media(max-width:980px) and (orientation:portrait),(max-width:730px) and (min-height:611px){
+ #airStatus{top:calc(env(safe-area-inset-top) + 154px);font-size:13px}
+}
+@media(max-height:610px) and (orientation:landscape){
+ #airStatus{top:60px;font-size:12px}
 }

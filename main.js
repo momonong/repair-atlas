@@ -2,40 +2,45 @@ import * as T from 'three'
 import { cooker } from './rice.js'
 import {cutContains, quarterStart, quarterEnd} from './section.js'
 import {parts as cookerParts} from './parts.js'
+import {dryer,dryerParts} from './dryer.js'
+import {dryerViews,dryerAnchors,dryerHome,dryerFraming} from './dryer-controls.js'
 import {fan,fanViews,fanParts} from './fan.js'
-import {fanControls,fanHome,fanFraming,fanAnchors} from './fan-controls.js'
+import {fanHome,fanFraming,fanAnchors} from './fan-controls.js'
+import {runControls} from './run-controls.js'
 
 const $=q=>document.querySelector(q)
 const canvas=$('#surface'), main=$('main'), nav=$('nav')
 const models=$('#models'),page=new URL(location.href)
 const requested=page.searchParams.get('model')
 models.value=[...models.options].some(o=>o.value===requested)?requested:main.dataset.default
-const isFan=models.value==='fan'
-const parts=isFan?fanParts:cookerParts
+const selection=models.value
+const isDryer=selection==='dryer'
+const isFan=selection==='fan'
+const isCooker=selection==='cooker'
+const framing=isDryer?dryerFraming:fanFraming
+const defaultPose=isDryer?dryerHome:fanHome
+const parts=isDryer?dryerParts:isFan?fanParts:cookerParts
 const title=models.selectedOptions[0].text
-const [number,color,size]=isFan?['ATLAS 12','湖水藍','三段風速']:['TAC-10L-DG','翠綠','10 人份']
+const [number,color,size]=isDryer?['ATLAS AIR 1200','蜜柑橘','冷熱風']:isFan?['ATLAS 12','湖水藍','三段風速']:['TAC-10L-DG','翠綠','10 人份']
 document.title=title+' · Repair Atlas 維修圖鑑'
 $('#appliance').textContent=title
 $('#specs').innerHTML=number+'<span>·</span>'+color+'<span>·</span><b class="capacity" style="font-weight:400">'+size+'</b>'
 main.setAttribute('aria-label','Repair Atlas '+title+'立體圖鑑')
 canvas.setAttribute('aria-label',title+canvas.getAttribute('aria-label'))
 $('#still').alt=title+'模型的靜態視圖'
-if(isFan){
- $('#fanStyle').media='all'
- $('link[rel=icon]').href=__FAN_ICON__
-}
+if(!isCooker)$('link[rel=icon]').href=isDryer?__DRYER_ICON__:__FAN_ICON__
 models.onchange=()=>{
  const next=new URL(location.href)
  if(models.value===main.dataset.default)next.searchParams.delete('model')
  else next.searchParams.set('model',models.value)
  next.hash=''
  // Keep the selector in sync when returning via the back/forward cache.
- models.value=isFan?'fan':'cooker'
+ models.value=selection
  location.assign(next)
 }
 $('.tools').prepend($('#spinButton').content.cloneNode(true))
 const spin=$('#spin')
-const views=isFan?fanViews:[
+const views=isDryer?dryerViews:isFan?fanViews:[
  ['立體',-23,14,1,119,0,'M12 2 21 7v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10'],
  ['正面',0,4,1,130,0,'M4 9h16l-1.5 10H5.5ZM4 7l2-3h12l2 3M10 15h4v4h-4ZM2 9h20'],
  ['側面',-90,9,1,124,0,'M5 8h14l-1 11H6ZM6 6l1-2h10l1 2M9 9h6v3H9z'],
@@ -48,30 +53,34 @@ const buttons=views.map(([name,,,,,,d],i)=>{
  b.onclick=()=>select(i);nav.append(b);return b
 })
 const clamp=T.MathUtils.clamp, mix=T.MathUtils.lerp
-const drive=isFan?fanControls({
+const drive=runControls(selection,{
  start:()=>changeMode('run'),resetView:reset,queue
-}):null
+})
 const modeButtons=[...document.querySelectorAll('[data-mode]')]
 const index=$('#index'),range=$('#range'),catalog=$('#catalog'),detail=$('#detail')
-const annotations=$('#annotations'),control=$('#control'),stills=isFan?__FAN_STILLS__:__STILLS__
+const annotations=$('#annotations'),control=$('#control'),stills=isDryer?__DRYER_STILLS__:isFan?__FAN_STILLS__:__STILLS__
 const yaw=new T.Vector2(1,0),reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const ray=new T.Raycaster(),v3=new T.Vector3()
 let renderer,camera,scene,model,W,H,base=1,shift=0,centerX=0,phone,short
 let active=0,mode='whole',offline=false,focus=null,hover=null,restore=null
-let sectionStyle='quarter'
+let sectionStyle='quarter',visibleStyle='quarter'
 const sectionOptions=$('#sectionOptions')
 const sectionButtons=[...sectionOptions.querySelectorAll('button')]
 let spinning=false,frame,last,tween,spread=1,depth=0
+// Framing, opening the housing and removing the fan guards are separate
+// motions. In particular, the wide and tight cutaways are both fully open.
+const view={whole:1,run:0,cut:0,close:0}
 // azimuth, elevation, zoom, target Y/Z, pan X/Y, target X, spread, cut Z, isolation
 let pose=[-23,14,1,119,0,0,0,0,0,200,0]
-const home=()=>isFan?fanHome(mode,sectionStyle,spread,drive.state.close,phone):mode==='whole'?[...views[0].slice(1,6),0,0,0,0,200,0]:
+const home=()=>!isCooker?defaultPose(mode,sectionStyle,spread,drive.state.close,phone):mode==='whole'?[...views[0].slice(1,6),0,0,0,0,200,0]:
+ mode==='run'?(drive.state.close?[56,5,1,43,50,0,0,67,0,0,0]:[43,10,1,123,0,0,0,0,0,0,0]):
  mode==='section'?(sectionStyle==='quarter'?[42,17,1,127,0,0,0,0,0,0,0]:[-5,11,1,127,0,0,0,0,0,depth,0]):
  [-11,6,1,124+161*spread,0,0,0,0,spread,200,0]
 
 function refresh(){
  const zoom=pose[2],inspecting=!!(focus&&!restore?.leaving)
- main.classList.toggle('closeup',!offline&&(zoom>1.12||(isFan&&pose[9]<100)))
- drive?.sync(mode,offline)
+ main.classList.toggle('closeup',!offline&&(zoom>1.12||(!isCooker&&pose[9]<100)||view.close>.5))
+ drive.sync(mode,offline)
  const inspectingParts=mode==='section'||mode==='explode'
  main.classList.toggle('explore',mode!=='whole')
  main.dataset.view=mode
@@ -81,11 +90,15 @@ function refresh(){
  catalog.hidden=control.hidden=!inspectingParts||inspecting
  sectionOptions.hidden=mode!=='section'
  sectionButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.section===sectionStyle))
- $('#adjust').hidden=offline||(isFan&&mode==='section')||(mode==='section'&&sectionStyle==='quarter')
+ $('#adjust').hidden=offline||(mode==='section'&&(!isCooker||sectionStyle==='quarter'))
  detail.hidden=$('#back').hidden=!inspecting
  $('#back').lastChild.textContent=mode==='section'?'返回剖面':'返回分解圖'
  $('#guide').textContent=offline?'目前顯示模型截圖，3D 操作需要 WebGL 2':
+  isDryer&&active===4?'點選滑鍵或雪花鍵試吹':
   isFan&&active===4?'點選按鍵試轉　0 鍵停止':
+  isCooker&&active===4?'點選按把試煮':
+  isCooker&&mode==='run'?'發熱與蒸氣為示意':
+  isDryer&&mode==='run'?'氣流與發熱為慢速示意':
   isFan&&mode==='run'?'慢速運轉示意':
   !inspecting&&inspectingParts?'點選零件看特寫':matchMedia('(pointer:coarse)').matches?'單指旋轉　雙指縮放':
   zoom>1.12?'拖曳旋轉　右鍵平移':'拖曳旋轉　滾輪縮放'
@@ -105,6 +118,13 @@ function transition(to,ms=630){
  setSpin(false);hover=null
  to[0]+=360*Math.round((pose[0]-to[0])/360)
  tween={from:[...pose],to,start:performance.now(),ms:reduced.matches?0:ms}
+ tween.startView={...view}
+ tween.endView={
+  whole:Number(mode==='whole'),run:Number(mode==='run'),
+  cut:Number(drive.state.section&&!to[10]),close:Number(drive.state.close)
+ }
+ tween.fromStyle=visibleStyle
+ tween.toStyle=mode==='run'?'quarter':sectionStyle
  if(!ms||reduced.matches)interpolate(1)
  refresh();queue()
 }
@@ -112,6 +132,13 @@ function interpolate(u){
  const {from,to}=tween
  const t=u*u*(3-2*u)
  pose=from.map((x,i)=>mix(x,to[i],t))
+ for(const key in view)view[key]=mix(tween.startView[key],tween.endView[key],t)
+ // Close the old cooker cut before switching from a flat slice to a wedge.
+ if(isCooker&&tween.fromStyle!==tween.toStyle){
+  const pivot=from[9]===200?0:to[9]===200?1:.5
+  visibleStyle=t<pivot?tween.fromStyle:tween.toStyle
+  if(pivot===.5)pose[9]=t<.5?mix(from[9],200,2*t):mix(200,to[9],2*t-1)
+ }
  if(u===1){
   tween=null;pose=to
   if(restore?.leaving){focus=restore=null;index.value=''}
@@ -127,12 +154,13 @@ function select(i,instant=false){
 }
 function changeMode(next,style='quarter'){
  if(next===mode&&!focus){if(!offline)reset();return}
- finish()
+ // Retarget the current frame if another view is picked mid-animation.
+ if(focus)finish()
  const wasFocused=!!focus
  if(focus)restore.leaving=true
  if(next==='section')sectionStyle=style
  mode=next;active=mode==='whole'?0:-1
- drive?.sync(mode,offline)
+ drive.sync(mode,offline)
  const section=mode==='section'
  control.querySelector('label').textContent=section?'剖面深度':'展開程度'
  range.value=section?Math.round(50-depth/(depth<0?2.25:3.12)):Math.round(spread*100)
@@ -142,10 +170,8 @@ function changeMode(next,style='quarter'){
 }
 function setSectionStyle(style){
  if(sectionStyle===style)return
- finish()
  sectionStyle=style
  if(offline){refresh();return}
- pose[9]=200
  transition(home(),480)
 }
 for(const button of sectionButtons)button.onclick=()=>setSectionStyle(button.dataset.section)
@@ -156,7 +182,8 @@ range.oninput=()=>{
  const ratio=Number(range.value)/100
  if(mode==='explode'){
   spread=pose[8]=ratio
-  pose[3]=isFan?236-55*spread:124+161*spread
+  const origin=home()
+  pose[3]=origin[3];pose[7]=origin[7]
  }else depth=pose[9]=(.5-ratio)*(ratio>.5?225:312)
  control.querySelector('output').value=range.value+'%'
  queue()
@@ -166,8 +193,8 @@ function partPose(){
  return [...focus.view,1,center.y,center.z,0,0,center.x,pose[8],200,1]
 }
 function inspect(part){
- finish()
  if(!part||offline||mode==='whole')return
+ finish()
  if(!focus)restore={pose:[...pose]}
  else pose[10]=0
  focus=part;index.value=part.id
@@ -181,7 +208,6 @@ function inspect(part){
  transition(partPose(),550)
 }
 function back(){
- finish()
  if(!focus)return
  restore.leaving=true
  transition([...restore.pose],520)
@@ -194,7 +220,7 @@ $('#prev').onclick=()=>step(-1)
 $('#next').onclick=()=>step(1)
 index.onchange=()=>inspect(parts.find(part=>part.id===index.value))
 function reset(){
- finish()
+ if(focus)finish()
  if(mode==='whole')return select(0)
  transition(focus?partPose():home(),450)
 }
@@ -212,22 +238,28 @@ function draw(time){
  last=time
  const [az,el,zoom,y,z,px,py,x,s,cut,f]=pose
  const a=az*Math.PI/180,b=el*Math.PI/180
- const distance=isFan?mix(1900,3900,s):mix(1560+1120*(1-T.MathUtils.smoothstep(el,4,14)),5400,s)
+ const distance=!isCooker?mix(1900,3900,s):mix(1560+1120*(1-T.MathUtils.smoothstep(el,4,14)),5400,s)
  yaw.set(Math.cos(a),Math.sin(a))
  camera.position.set(x+distance*Math.cos(b)*Math.sin(a),y+distance*Math.sin(b),z+distance*Math.cos(b)*Math.cos(a))
  camera.lookAt(x,y,z)
  const mid=Math.sin(Math.PI*clamp((el-14)/76,0,1))
- const reserve=short?112:phone?(mode==='whole'?304:324):165
+ const reserve=short?112:phone?324-20*view.whole:165
  const room=Math.max(125,H-reserve)
  const whole=Math.max((phone&&!short?383:408)/W,354/room)*(1+.121*mid)
  const exploded=Math.max((phone?655:850)/W,1175/room)
  base=mix(whole,exploded,s)
- shift=short?0:phone?(mode==='whole'?4:33):0
+ shift=short?0:phone?33-29*view.whole:0
  centerX=W/2
- if(isFan){
-  const fit=fanFraming(W,H,phone,short,mode,pose)
+ if(!isCooker){
+  const fit=framing(W,H,phone,short,view,pose)
   base=fit.base;shift=fit.shift
- }else if(mode==='section')base=Math.max(base,(phone?502:685)/W)
+ }else{
+  base=mix(base,Math.max(base,(phone?502:685)/W),view.cut-view.run)
+  const runRoom=Math.max(140,H-(short?156:phone?332:263))
+  base=mix(base,Math.max(395/W,335/runRoom),view.run)
+  base=mix(base,Math.max(121/W,86/runRoom),view.close)
+  shift=mix(shift,short?15:phone?30:36,view.run)
+ }
  if(focus){
   const dim=focus.size
   const span=Math.max(dim.x,dim.z,dim.y, .76*dim.length())
@@ -241,7 +273,10 @@ function draw(time){
  camera.fov=2*Math.atan(H*base/(2*distance*zoom))*180/Math.PI
  camera.setViewOffset(W,H,W/2-centerX-px,-py-shift+mid*9/whole*(1-f)*(1-s),W,H)
  camera.updateProjectionMatrix()
- model.update(s,cut,focus,f,hover,sectionStyle==='quarter',drive?.state)
+ // Give the lens a head start when leaving a cutaway for an exploded
+ // view. Reversing the motion brings the parts together before zooming in.
+ const separation=s*(1-view.cut)
+ model.update(separation,cut,focus,f,hover,visibleStyle==='quarter',drive.state,view)
  renderer.render(scene,camera)
  drawLabels()
  if(spinning||tween||moving)queue()
@@ -251,13 +286,13 @@ function resize(){
  if(!W||!H||offline)return
  phone=matchMedia('(max-width:980px) and (orientation:portrait), (max-width:730px) and (min-height:611px)').matches
  short=H<=610&&W>H
- renderer.setPixelRatio(Math.max(1,Math.min(2,window.devicePixelRatio*(isFan?1.72:1.22),Math.sqrt(3650000/W/H))))
+ renderer.setPixelRatio(Math.max(1,Math.min(2,window.devicePixelRatio*(!isCooker?1.72:1.22),Math.sqrt(3650000/W/H))))
  renderer.setSize(W,H,false)
  queue()
 }
 
 // Label anchors follow the camera. Keep each column ordered and on screen.
-const cutAnchors=isFan?fanAnchors:{
+const cutAnchors=isDryer?dryerAnchors:isFan?fanAnchors:{
  knob:[-11,253,0],lid:[90,227,0],smallLid:[-60,194,0],bowl:[108,136,0],
  tray:[-82,68,0],basin:[-119,112,0],body:[123,82,0],heat:[64,50,0],thermostat:[-17,27,0]
 }
@@ -276,16 +311,17 @@ for(const part of parts){
 function drawLabels(){
  const section=mode==='section'
  const quarter=section&&sectionStyle==='quarter'
- const azimuth=isFan?pose[0]-home()[0]:quarter?pose[0]-42:pose[0]
+ const azimuth=!isCooker?pose[0]-home()[0]:quarter?pose[0]-42:pose[0]
  annotations.hidden=!!(mode==='whole'||mode==='run'||focus||tween||spinning||pose[2]>1.14||
   short||(!section&&pose[8]<.8)||Math.abs(pose[1])>35||Math.cos(azimuth*Math.PI/180)<.77||
-  (section&&(isFan?!quarter:Math.abs(pose[9])>5))||(isFan&&(phone||W<1020)))
+  (section&&(!isCooker?!quarter:Math.abs(pose[9])>5))||(!isCooker&&(phone||W<1020)))
  if(annotations.hidden)return
- const top=isFan?Math.max(222,H*.24):phone?(H<741?182:205):108, bottom=H-(phone?126:95)
+ const top=!isCooker?Math.max(222,H*.24):phone?(H<741?182:205):108, bottom=H-(phone?126:95)
  const gap=phone?30:36
  const width=section?182:177
  const margin=phone?(section?48:82):135
- const offset=isFan?Math.min(W/2-146,(section?199:535)/base):Math.min(W*.5-margin,Math.max(phone?93:W*.172,width/base*pose[2],section?0:306/base))
+ const reach=isDryer?(section?154:346):(section?199:535)
+ const offset=!isCooker?Math.min(W/2-146,reach/base):Math.min(W*.5-margin,Math.max(phone?93:W*.172,width/base*pose[2],section?0:306/base))
  const columns=[[],[]]
  for(const p of parts){
   const {id,button,leader}=p
@@ -294,17 +330,17 @@ function drawLabels(){
   button.hidden=skip;leader.style.display=skip?'none':''
   if(skip)continue
   const point=section?v3.fromArray(cutAnchors[id]):v3.copy(p.anchor3)
-  if(isFan)p.group.localToWorld(point)
+  if(!isCooker)p.group.localToWorld(point)
   else if(!section)point.add(p.group.position)
   let left=point.x<0
-  if(!isFan && quarter && id!=='thermostat'){
+  if(isCooker && quarter && id!=='thermostat'){
    const radius=Math.abs(point.x)
    const angle=left?quarterStart:quarterEnd
    point.x=radius*Math.sin(angle)
    point.z=radius*Math.cos(angle)
   }
   point.project(camera)
-  if(isFan)left=point.x<0
+  if(!isCooker)left=point.x<0
   const x=(point.x+1)*W*.5,y=(1-point.y)*H*.5
   columns[left?0:1].push({p,x,y})
  }
@@ -334,7 +370,7 @@ function pick(x,y){
   if(!object.visible||!part?.group.visible)continue
   if(!object.isMesh)continue
   const uniforms=object.material.uniforms
-  if(isFan){
+  if(!isCooker){
    const plane=uniforms.plane.value
    if(point.x*plane.x+point.z*plane.z+plane.w>.001)continue
   }else if(cutContains(point,part.group,uniforms))continue
@@ -370,7 +406,7 @@ function zoomBy(factor,x=centerX,y=H/2+shift){
  if(mode==='whole'&&zm<pose[2]&&pose[4]>views[0][4]){
   const blend=Math.max(0,(zm-1)/Math.max(.01,pose[2]-1))
   pose[4]=mix(views[0][4],pose[4],blend)
-  pose[3]=mix(isFan?views[0][3]:125,pose[3],blend)
+  pose[3]=mix(!isCooker?views[0][3]:125,pose[3],blend)
  }
  pose[2]=zm
  limitPan();refresh()
@@ -420,7 +456,7 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  if(e.type==='pointerup'&&tap){
   if(mode==='section'||mode==='explode')inspect(hit(e.clientX,e.clientY))
-  else if(drive){
+  else{
    const mesh=pick(e.clientX,e.clientY)
    if(mesh)drive.press(mesh)
   }
@@ -455,7 +491,7 @@ try{
  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
  renderer.setClearColor(0xf4f4f2)
  scene=new T.Scene();camera=new T.PerspectiveCamera(16,1,10,6000)
- model=isFan?fan(scene,yaw):cooker(scene,yaw)
+ model=isDryer?dryer(scene,yaw):isFan?fan(scene,yaw):cooker(scene,yaw)
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()})
  canvas.addEventListener('webglcontextrestored',()=>location.reload())
  window.addEventListener('resize',resize)
@@ -468,7 +504,7 @@ function openLinkedView(){
   if(mode==='section'&&!focus)setSectionStyle(style)
   else changeMode('section',style)
  }else if(hash==='#explode')changeMode('explode')
- else if(isFan&&hash==='#run'&&!offline)changeMode('run')
+ else if(hash==='#run'&&!offline)changeMode('run')
 }
 window.addEventListener('hashchange',openLinkedView)
 openLinkedView()

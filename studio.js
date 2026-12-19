@@ -103,7 +103,8 @@ uniform vec2 facing;
 uniform int part;
 uniform vec3 displacement;
 uniform vec4 quarterPlanes;
-uniform float cut, separated, visibility, highlight;
+uniform float cut, separated, visibility, highlight, glow, windowAngle;
+uniform vec2 windowAxis;
 uniform sampler2D ink;
 varying vec3 world,N;
 ${studioLighting}float onPrint(float x,float y){
@@ -236,7 +237,9 @@ void main(){
   }else if(part==16){
    col=vec3(.45,.44,.42)*(.85+.38*key)+.23*env+.086*grain;
   }else if(part==17){
+   if(windowAngle>0. && dot(P.xz,windowAxis)>radius*cos(windowAngle))discard;
    col=vec3(.81,.49,.27)*(.68+.33*key+.49*env)+brush+.1*fres;
+   col+=glow*vec3(.41,.095,.01);
   }else if(part==18){
    col=vec3(.98,.93,.82)*(.78+.25*key)+.12*env+brush;
   }else if(part==19){
@@ -287,6 +290,7 @@ void main(){
   if(part==14){
    col=vec3(.089,.045,.031)+env*(.17+fres*.32)+.025*cos(P.x*6.86)+.04*g((P.y-17.95)/.65);
    col*=.7+.3*smoothstep(14.,19.,P.y);
+   col+=glow*vec3(1.,.32,.014)*(.78+.47*g(P.x/7.));
   }
  }
  col=mix(col,vec3(.96,.967,.96),.16*highlight);
@@ -295,7 +299,11 @@ void main(){
 export function materials(facing,ink,displacement){
  const types=['paint','lid','rim','chrome','knob','handle','bezel','plate','lever','seal','foot','paintEdge','emboss','lens','stainless','cast','copper','porcelain','brick','zinc']
  return Object.fromEntries(types.map((name,i)=>[name,new T.ShaderMaterial({
-  name,uniforms:{displacement:{value:displacement},cut:{value:200},quarterPlanes:{value:new T.Vector4(0,0,0,0)},visibility:{value:1},separated:{value:0},highlight:{value:0},part:{value:i+1},ink:{value:ink},facing:{value:facing}},vertexShader:vert,fragmentShader:frag
+  name,uniforms:{
+   displacement:{value:displacement},cut:{value:200},quarterPlanes:{value:new T.Vector4(0,0,0,0)},
+   visibility:{value:1},separated:{value:0},highlight:{value:0},glow:{value:0},
+   windowAngle:{value:0},windowAxis:{value:new T.Vector2()},part:{value:i+1},ink:{value:ink},facing:{value:facing}
+  },vertexShader:vert,fragmentShader:frag
  })]))
 }
 export function makeShadow(scene,facing){

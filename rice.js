@@ -3,6 +3,7 @@ import {sectionFaces, quarterPlanes} from './section.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { materials, printTexture, makeShadow } from './studio.js'
+import { cooking } from './cooker-run.js'
 
 // millimetres, y up. Front is +Z. Shape study of TAC-10L-DG.
 // Catalogue silhouette & markings: https://www.tatung.com/Product/Consumer/5037
@@ -188,13 +189,17 @@ function faceplate(root,m){
  rounded(root,'開關滑槽',[4.2,19.3,.66],.33,m.seal,0,38.45,142.21)
  for(const y of [28.8,48.1])add(root,'滑槽圓角',new T.CylinderGeometry(2.1,2.1,.63,40),m.seal,0,y,142.2).rotation.x=pi/2
  // Brushed collar around the sliding post.
- const collar=rounded(root,'開關壓圈',[15.85,10.36,9.5],4.6,m.chrome,0,53.1,142.05,8)
+ const lever=new T.Group()
+ root.add(lever)
+ const collar=rounded(lever,'開關壓圈',[15.85,10.36,9.5],4.6,m.chrome,0,53.1,142.05,8)
  collar.scale.z=.51
- rounded(root,'開關軸套',[12.5,8.9,5.5],2.4,m.seal,0,53,142.3,6)
- add(root,'開關桿',new T.CylinderGeometry(2.9,2.9,7,48),m.rim,0,53,146.24).rotation.x=pi/2
- rounded(root,'按把',[12.08,8.35,14.2],4.12,m.lever,0,53,148.15,8)
+ rounded(lever,'開關軸套',[12.5,8.9,5.5],2.4,m.seal,0,53,142.3,6)
+ add(lever,'開關桿',new T.CylinderGeometry(2.9,2.9,7,48),m.rim,0,53,146.24).rotation.x=pi/2
+ rounded(lever,'按把',[12.08,8.35,14.2],4.12,m.lever,0,53,148.15,8)
+ lever.children.forEach(o=>{o.userData.cook=true})
  rounded(root,'煮飯燈框',[21.25,6.9,1.6],.72,m.seal,0,16.26,142.35)
  rounded(root,'煮飯燈罩',[19.87,5.6,1.81],.82,m.lens,0,16.26,142.54)
+ return lever
 }
 function connector(root,m){
  const g=new T.Group();g.rotation.set(.254,Math.PI,0,"YXZ");g.position.y=55.5;root.add(g)
@@ -308,7 +313,8 @@ export function cooker(scene,yaw){
   group.name=id;root.add(group)
  }
  housing(groups,m);lid(groups,m);handle(groups.left,m,-1);handle(groups.right,m,1)
- faceplate(groups.panel,m);connector(groups.body,m)
+ const lever=faceplate(groups.panel,m)
+ connector(groups.body,m)
  cookware(groups,m);mechanism(groups,m)
  const shadow=makeShadow(scene,yaw)
  for(const part of parts){
@@ -332,7 +338,8 @@ export function cooker(scene,yaw){
  }
  const closedPlanes = new T.Vector4(0,0,0,0)
  const openPlanes = new T.Vector4()
- function update(spread,depth,focus,amount,hover,quarter){
+ const run=cooking(groups,lever)
+ function update(spread,depth,focus,amount,hover,quarter,state,view){
   const opening = quarter ? Math.PI / 2 * T.MathUtils.clamp(1 - depth / 200, 0, 1) : 0
   quarterPlanes(openPlanes, opening)
   for(const part of parts){
@@ -357,9 +364,10 @@ export function cooker(scene,yaw){
     mat.depthWrite=alpha===1
    }
   }
+  run.update(state,view,opening)
   const opacity=(1-amount)*Math.max(0,1-spread*6)*(.075+.925*T.MathUtils.smoothstep(depth,15,140))
   shadow.visible=opacity>.01
   shadow.material.uniforms.opacity.value=opacity
  }
- return {root,update}
+ return {root,update,animate:run.animate}
 }

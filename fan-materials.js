@@ -21,13 +21,16 @@ varying float innerWall;
 varying vec2 tex;
 uniform vec2 facing;
 uniform vec3 tint;
-uniform float opacity,highlight,separation;
+uniform float opacity,highlight,separation,heat;
 uniform vec4 plane;
+uniform vec2 cutEdge;
 uniform sampler2D artwork;
 uniform int finish;
 ${studioLighting}
 void main(){
- if(dot(vec4(world,1.),plane)>.001)discard;
+ // A zero edge gives a flat cut. A pair of mirrored edges opens the
+ // fan housing around its horizontal shaft, including during oscillation.
+ if(dot(vec4(world,1.),plane)>abs(world.y*cutEdge.x-cutEdge.y)+.001)discard;
  vec3 N=normalize(normalW)*(gl_FrontFacing?1.:-1.);
  vec3 n=turn(N),v=turn(normalize(cameraPosition-world));
  vec3 r=reflect(-v,n);
@@ -76,10 +79,23 @@ void main(){
   col=print.rgb*(.88+.11*key+.065*fill)+.078*env+.05*fres;
  }else if(finish==5){
   col=tint*(.45+.30*key+.12*fill+.49*env)+.09*env+.024*grain;
- }else if(finish==6){
-  float h=(world.z+world.y)*.245;
+ }else if(finish==6||finish==15){
+  float h=((finish==15?world.x:world.z)+world.y)*.245;
   float stripe=1.-smoothstep(.04,.04+fwidth(h),abs(fract(h)-.5));
   col=mix(tint,vec3(.52,.275,.20),stripe*.5);
+ }else if(finish==12){
+  // Coloured moulded plastic, satin on the inside and polished outside.
+  float inner=1.-smoothstep(-25.,-8.,innerWall);
+  float gloss=.10+.34*fres+.13*g((r.x+.63)/.15);
+  col=tint*(.79+.22*key+.17*fill+.06*n.y)+env*gloss;
+  col+=vec3(.058,.047,.024)*g((r.y-.47)/.09)+grain*.01;
+  col*=1.-.53*inner;
+ }else if(finish==13){
+  vec3 cold=tint*(.51+.18*key+.49*env);
+  col=mix(cold,vec3(1.,.24,.033)+vec3(0.,.45,.19)*nv*nv,heat);
+ }else if(finish==14){
+  col=tint*(.67+.2*key+.09*fill)+.087*env+.02*grain;
+  col+=heat*vec3(.27,.055,.0);
  }else if(finish==7){
   col=tint*l+.037*env+.012*grain;
  }else{
@@ -115,7 +131,7 @@ export function finishes(facing){
    uniforms:{
     facing:{value:facing},tint:{value:tint},finish:{value:finish},
     artwork:{value:map},opacity:{value:1},highlight:{value:0},
-    separation:{value:0},plane:{value:new T.Vector4(0,0,0,0)}
+    heat:{value:0},separation:{value:0},plane:{value:new T.Vector4(0,0,0,0)},cutEdge:{value:new T.Vector2()}
    }
   })
   return surface
@@ -131,7 +147,7 @@ export function finishes(facing){
   return material('transfer',0xffffff,4,texture)
  }
  return {
-  decal,
+  decal,material,
   ivory:material('ivory',0xece7d9),foot:material('foot',0xece7d9,8),
   neck:material('neck',0xece7d9,9),cream:material('cream',0xd8cdb7),
   chrome:material('chrome',0xf1f4f6,1),wire:material('wire',0xd3d7db,10),backWire:material('backWire',0xc2c5c7,10),
